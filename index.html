@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Grupo Joven San Gonzalo · Nuestra ropa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant+Garamond:ital,wght@1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --granate:#7b1426; --granate-osc:#5c0e1c; --dorado:#d2b27a;
+    --fondo:#f7f2ea; --tarjeta:#fff; --tinta:#2a1a1d; --suave:#6e5f61; --borde:#e6dccd; --error:#b3261e;
+    --serif:"Cormorant SC",Georgia,"Times New Roman",serif;
+    --ital:"Cormorant Garamond",Georgia,serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--fondo);color:var(--tinta);line-height:1.5;font-size:16px;overflow-x:hidden}
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px}
+  button{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+
+  .barra{position:sticky;top:0;z-index:20;background:var(--granate-osc);height:52px;display:flex;align-items:center}
+  .barra .wrap{display:flex;align-items:center;gap:8px;width:100%}
+  .volver{border:0;background:transparent;color:#fff;font-size:15px;font-weight:600;min-height:44px;padding:0 10px 0 0;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .volver span{font-size:22px;line-height:1}
+  .marca{font-family:var(--serif);letter-spacing:.1em;font-size:15px;color:var(--dorado);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barra .marca:only-child{margin:0 auto}
+
+  /* Inicio */
+  .hero{background:radial-gradient(130% 90% at 50% 0%,#8d1a2e 0%,var(--granate) 50%,var(--granate-osc) 100%);color:#fff;text-align:center;padding:30px 0 26px}
+  .hero h1{font-family:var(--ital);font-style:italic;text-transform:uppercase;font-size:clamp(34px,10vw,52px);line-height:1;margin:0 0 12px}
+  .raya{width:64%;max-width:360px;height:3px;background:#fff;margin:0 auto 14px;border-radius:2px}
+  .hero p{margin:0 auto;max-width:440px;opacity:.9;font-size:15px}
+  .cats{display:grid;gap:14px;padding:20px 0 4px}
+  .cat{position:relative;display:block;width:100%;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;text-align:left;background:var(--granate);aspect-ratio:16/11;box-shadow:0 6px 20px rgba(92,14,28,.18)}
+  .cat.peq{aspect-ratio:16/8}
+  .cat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(40,5,12,.85) 100%)}
+  .cat .txt{position:absolute;left:18px;right:18px;bottom:16px;z-index:1;color:#fff;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .cat h2{font-family:var(--serif);font-size:34px;line-height:1;margin:0}
+  .cat small{display:block;font-size:14px;opacity:.9;margin-top:4px}
+  .cat .ir{flex:none;background:var(--dorado);color:var(--granate-osc);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+  .nov{position:absolute;top:14px;left:14px;z-index:1;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;background:var(--dorado);color:var(--granate-osc);border-radius:6px;padding:5px 10px}
+  .info{background:var(--granate-osc);color:#fff;text-align:center;padding:22px 0;margin-top:24px}
+  .info h4{font-family:var(--serif);color:var(--dorado);font-size:18px;letter-spacing:.06em;margin:0 0 6px}
+  .info p{margin:0;font-family:var(--serif);font-size:17px;line-height:1.35}
+
+  /* Apartado */
+  .cabecera{padding:22px 0 6px}
+  .cabecera h2{font-family:var(--serif);color:var(--granate);font-size:34px;line-height:1.05;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cabecera h2 .nov{position:static;font-family:Inter,sans-serif}
+  .cabecera p{margin:4px 0 0;color:var(--suave);font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr;gap:18px;padding:14px 0 32px}
+  @media (min-width:560px){ .grid{grid-template-columns:1fr 1fr} }
+  .card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;width:100%}
+  .card .cuerpo{border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+  /* Visor de fotos con giro delante / espalda */
+  .visor{position:relative;aspect-ratio:4/5;width:100%;perspective:1600px;background:var(--fondo);overflow:hidden;touch-action:pan-y}
+  .giro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.8,.2,1);will-change:transform}
+  .visor.dos .giro{cursor:pointer}
+  .visor.girada .giro{transform:rotateY(180deg)}
+  .cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:var(--granate)}
+  .cara.espalda{transform:rotateY(180deg)}
+  .cara img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+  .visor.pista .giro{animation:pista 1.4s .5s cubic-bezier(.4,0,.2,1) 1}
+  @keyframes pista{0%{transform:rotateY(0)}45%{transform:rotateY(-24deg)}100%{transform:rotateY(0)}}
+  .seg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:2px;background:rgba(30,8,12,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:999px;padding:4px;z-index:3}
+  .seg button{border:0;background:transparent;color:#fff;font-size:14px;font-weight:600;padding:0 16px;min-height:38px;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--granate-osc)}
+  @media (prefers-reduced-motion:reduce){ .giro{transition-duration:.01s} .visor.pista .giro{animation:none} }
+  .pvp{position:absolute;z-index:3;right:12px;top:12px;background:rgba(92,14,28,.92);color:#fff;font-family:var(--serif);font-size:24px;padding:2px 12px;border-radius:6px;border:1px solid var(--dorado);text-align:center;line-height:1.2}
+  .pvp small{display:block;font-family:Inter,sans-serif;font-size:12px;opacity:.9;padding-bottom:3px}
+  .cuerpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:3px;flex:1;width:100%}
+  .pre{font-family:var(--serif);font-size:13px;letter-spacing:.08em;color:var(--suave)}
+  .card h3{font-family:var(--serif);font-size:27px;line-height:1.05;margin:0;color:var(--granate)}
+  .meta{font-size:14px;color:var(--suave)}
+  .meta.dest{color:var(--granate);font-weight:600}
+  .falso-btn{margin-top:12px;border-radius:12px;min-height:50px;font-size:16px;font-weight:700;background:var(--granate);color:#fff;display:flex;align-items:center;justify-content:center}
+
+  /* Producto + formulario */
+  .prod-foto{margin:0 -16px;position:relative}
+  @media (min-width:640px){ .prod-foto{margin:16px 0 0;border-radius:16px;overflow:hidden} }
+  .prod-cab{padding:16px 0 4px}
+  .prod-cab h2{font-family:var(--serif);color:var(--granate);font-size:34px;line-height:1;margin:2px 0 4px}
+  .bloque{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px;margin:14px 0}
+  .bloque h3{font-family:var(--serif);color:var(--granate);font-size:24px;margin:0 0 4px}
+  label{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
+  .bloque > label:first-of-type{margin-top:6px}
+  input[type=text],input[type=email],input[type=tel],textarea{width:100%;padding:13px 12px;border:1px solid var(--borde);border-radius:10px;font-size:16px;background:#fff;color:var(--tinta);-webkit-appearance:none}
+  input:focus,textarea:focus{outline:2px solid var(--dorado);border-color:var(--dorado)}
+  textarea{min-height:64px;resize:vertical}
+  .opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+  .opciones.anchas{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .opciones input{position:absolute;opacity:0;pointer-events:none}
+  .opciones label{margin:0;font-weight:600;border:1px solid var(--borde);border-radius:10px;min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#fff;font-size:15px;padding:0 6px;text-align:center}
+  .opciones input:checked + label{border-color:var(--granate);box-shadow:0 0 0 2px var(--granate);background:#fbf5f6;color:var(--granate)}
+  .opciones input:focus-visible + label{outline:2px solid var(--dorado);outline-offset:2px}
+  .subt{font-size:13px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+  .aviso-talla{background:#fbf3e3;border:1px solid var(--dorado);border-radius:10px;padding:10px 12px;margin:6px 0 4px;font-size:14px;font-weight:500}
+  .cant{display:flex;align-items:center;gap:14px}
+  .cant button{width:48px;height:48px;border-radius:12px;border:1px solid var(--borde);background:#fff;font-size:24px;cursor:pointer}
+  .cant output{min-width:28px;text-align:center;font-size:20px;font-weight:700}
+  .total{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--borde)}
+  .pago{font-size:13px;color:var(--suave);margin:2px 0 0}
+  .rgpd{font-size:12.5px;color:var(--suave);background:var(--fondo);border-radius:10px;margin:16px 0 12px}
+  .rgpd summary{padding:12px 14px;font-weight:600;color:var(--tinta);cursor:pointer;font-size:13.5px}
+  .rgpd dl{margin:0;padding:0 14px 12px}
+  .rgpd dt{font-weight:700;color:var(--tinta);margin-top:6px}
+  .rgpd dd{margin:0}
+  .check{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:14px;margin:0;cursor:pointer}
+  .check input{margin-top:2px;width:22px;height:22px;flex:none;accent-color:var(--granate)}
+  .err{color:var(--error);font-size:14px;margin:12px 0 0;font-weight:600}
+  .btn{display:block;width:100%;border:0;border-radius:12px;min-height:56px;font-size:17px;font-weight:700;background:var(--granate);color:#fff;cursor:pointer;margin-top:14px}
+  .btn.sec{background:#fff;color:var(--granate);border:2px solid var(--granate)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .pie-form{padding-bottom:32px}
+
+  .ok{text-align:center;padding:28px 0 36px}
+  .ok .sello{width:64px;height:64px;border-radius:50%;background:var(--granate);color:var(--dorado);font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .ok h2{font-family:var(--serif);color:var(--granate);font-size:32px;margin:0}
+  .ok .num{font-family:var(--serif);font-size:38px;font-weight:700;color:var(--granate);margin:0 0 6px}
+  .ok .bloque{text-align:left}
+  .ok .bloque p{margin:6px 0}
+  .nota{font-size:13px;color:var(--suave)}
+  footer{text-align:center;font-family:var(--serif);font-size:14px;color:var(--suave);padding:18px 16px 26px;letter-spacing:.06em}
+  .contacto{font-family:Inter,sans-serif;letter-spacing:0;font-size:14px;margin-top:8px;line-height:1.45}
+  .contacto a{display:inline-block;color:var(--granate);font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+
+  /* Carrito */
+  .barra .marca{flex:1;text-align:right}
+  .carro-top{position:relative;flex:none;border:0;background:transparent;color:#fff;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:-8px}
+  .carro-top svg{width:25px;height:25px}
+  .badge{position:absolute;top:3px;right:2px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--dorado);color:var(--granate-osc);font-size:12px;font-weight:700;line-height:19px;text-align:center}
+  .badge.salta{animation:salta .5s ease}
+  @keyframes salta{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+  .barra-carro{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(247,242,234,0),var(--fondo) 30%)}
+  .barra-carro button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:608px;margin:0 auto;border:0;border-radius:14px;min-height:56px;padding:0 18px;background:var(--granate-osc);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(92,14,28,.35)}
+  .barra-carro .ico{display:flex;align-items:center;gap:10px}
+  .barra-carro svg{width:22px;height:22px}
+  .barra-carro .ver{color:var(--dorado);white-space:nowrap}
+  body.con-carro{padding-bottom:84px}
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:40;width:calc(100% - 32px);max-width:560px;background:var(--tinta);color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:12px;transition:opacity .25s,transform .25s;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .toast.si{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast span{flex:1}
+  .toast button{border:0;background:var(--dorado);color:var(--granate-osc);font-weight:700;border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer;white-space:nowrap}
+  .linea{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--borde)}
+  .linea:first-child{padding-top:4px}
+  .mini{width:64px;height:80px;object-fit:cover;border-radius:8px;background:var(--granate)}
+  .linfo b{display:block;font-family:var(--serif);font-size:21px;line-height:1.1;color:var(--granate)}
+  .linfo .meta{display:block;margin:2px 0 8px}
+  .lctr{display:flex;align-items:center;gap:10px}
+  .lctr button{width:38px;height:38px;border-radius:10px;border:1px solid var(--borde);background:#fff;font-size:20px;cursor:pointer}
+  .lctr output{min-width:20px;text-align:center;font-weight:700}
+  .lder{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .lder b{font-size:16px}
+  .quitar{border:0;background:none;color:var(--suave);text-decoration:underline;font-size:13px;cursor:pointer;padding:4px 0;min-height:32px}
+  .mas-prendas{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;border:1.5px dashed var(--granate);background:#fbf5f6;color:var(--granate);border-radius:12px;min-height:50px;font-weight:700;font-size:15px;cursor:pointer}
+  .vacio{text-align:center;padding:26px 16px}
+  .vacio p{margin:0 0 4px;color:var(--suave)}
+  .ok ul{margin:4px 0 8px;padding-left:20px}
+  .ok li{margin:2px 0}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="wrap">
+    <button class="volver" id="volver" type="button" hidden><span>‹</span> Volver</button>
+    <span class="marca" id="marca"></span>
+    <button class="carro-top" id="carroTop" type="button" aria-label="Ver carrito">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+      <span class="badge" id="badge" hidden>0</span>
+    </button>
+  </div>
+</header>
+
+<!-- 1. Inicio -->
+<main id="vInicio">
+  <section class="hero">
+    <div class="wrap">
+      <h1 id="titulo"></h1>
+      <div class="raya"></div>
+      <p id="sub"></p>
+    </div>
+  </section>
+  <div class="wrap"><div class="cats" id="cats"></div></div>
+  <section class="info">
+    <div class="wrap">
+      <h4>Recogida y pago</h4>
+      <p id="recogidaTxt"></p>
+      <p id="fecha" style="margin-top:8px" hidden></p>
+      <p id="cerrado" style="margin-top:10px;color:var(--dorado)" hidden>Los pedidos están cerrados por ahora. ¡Gracias!</p>
+    </div>
+  </section>
+</main>
+
+<!-- 2. Apartado (Sudaderas / Camisetas) -->
+<main id="vCategoria" hidden>
+  <div class="wrap">
+    <div class="cabecera"><h2 id="catTitulo"></h2><p>Elige el modelo que quieres.</p></div>
+    <div class="grid" id="prods"></div>
+  </div>
+</main>
+
+<!-- 3. Prenda + formulario -->
+<main id="vProducto" hidden>
+  <div class="wrap">
+    <div class="prod-foto" id="pFoto"></div>
+    <div class="prod-cab">
+      <span class="pre" id="pPre"></span>
+      <h2 id="pNombre"></h2>
+      <div class="meta" id="pPrecio"></div>
+    </div>
+
+    <form id="formProd" novalidate>
+      <div class="bloque">
+        <h3>Elige tu prenda</h3>
+        <div id="pColorBloque"><label>Color</label><div class="opciones anchas" id="pColores"></div></div>
+        <label>Talla</label>
+        <div class="aviso-talla" id="pNota" hidden></div>
+        <div id="pTallas"></div>
+        <label>Cantidad</label>
+        <div class="cant">
+          <button type="button" id="menos" aria-label="Quitar una">−</button>
+          <output id="cantidad">1</output>
+          <button type="button" id="mas" aria-label="Añadir una">+</button>
+        </div>
+        <div class="total"><span>Subtotal</span><span id="pTotal">—</span></div>
+      </div>
+      <div class="pie-form">
+        <div class="err" id="errProd" role="alert"></div>
+        <button class="btn" id="anadir" type="submit">Añadir al carrito</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<!-- 4. Carrito + datos -->
+<main id="vCarrito" hidden>
+  <div class="wrap">
+    <div class="cabecera"><h2>Tu carrito</h2><p id="carroSub"></p></div>
+    <div class="bloque vacio" id="carroVacio" hidden>
+      <p>Todavía no has añadido ninguna prenda.</p>
+      <button class="btn" id="verPrendas" type="button">Ver las prendas</button>
+    </div>
+    <form id="form" novalidate>
+      <div class="bloque">
+        <div id="lineas"></div>
+        <button type="button" class="mas-prendas" id="seguir">+ Añadir otra prenda</button>
+        <div class="total"><span>Total</span><span id="total">—</span></div>
+        <p class="pago" id="pagoTxt"></p>
+      </div>
+
+      <div class="bloque">
+        <h3>Tus datos</h3>
+        <p class="nota" style="margin:0">Para avisarte cuando tu pedido esté listo.</p>
+        <label for="nombre">Nombre y apellidos</label>
+        <input type="text" id="nombre" autocomplete="name" autocapitalize="words" required>
+        <label for="movil">Teléfono móvil</label>
+        <input type="tel" id="movil" autocomplete="tel" inputmode="tel" placeholder="600 000 000" required>
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" autocomplete="email" inputmode="email" autocapitalize="off" required>
+        <label for="obs">Observaciones <span style="font-weight:400;color:var(--suave)">(opcional)</span></label>
+        <textarea id="obs" maxlength="500"></textarea>
+
+        <details class="rgpd">
+          <summary>Información sobre protección de datos</summary>
+          <p style="margin:0;padding:0 14px">(En cumplimiento del Reglamento UE 2016/679 de Protección de Datos)</p>
+          <dl id="privTabla"></dl>
+        </details>
+        <label class="check"><input type="checkbox" id="priv"> <span>He leído y acepto la Ley de Protección de datos.</span></label>
+      </div>
+
+      <div class="pie-form">
+        <div class="err" id="err" role="alert"></div>
+        <button class="btn" id="enviar" type="submit">Enviar pedido</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<!-- 5. Confirmación -->
+<main id="vOk" hidden>
+  <div class="wrap ok">
+    <div class="sello">✓</div>
+    <h2>¡Pedido recibido!</h2>
+    <div>Tu número de pedido es</div>
+    <div class="num" id="okNum"></div>
+    <div class="bloque">
+      <p><b>Prendas:</b></p>
+      <ul id="okDet"></ul>
+      <p><b>Total:</b> <span id="okTotal"></span></p>
+      <p><b>Pago:</b> <span id="okPago"></span></p>
+      <p><b>Recogida:</b> <span id="okRecogida"></span></p>
+    </div>
+    <p class="nota" id="okNota">Te hemos enviado un email con el resumen. Si no lo ves, revisa la carpeta de spam.</p>
+    <p class="nota contacto" id="okAyuda" hidden></p>
+    <button class="btn sec" id="otra" type="button">Volver al inicio</button>
+  </div>
+</main>
+
+<footer id="pie"></footer>
+
+<div class="barra-carro" id="barraCarro" hidden>
+  <button type="button" id="barraBtn">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg><span id="barraTxt"></span></span>
+    <span class="ver">Ver carrito ›</span>
+  </button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button type="button" id="toastBtn">Ver carrito</button></div>
+
+<script>
+  // Fotos de los productos, por nombre (o pon una URL en CONFIG.modelos[].foto)
+  var FOTOS = {"Camelauco": {"frente": "fotos/camelauco-frente.jpg", "espalda": "fotos/camelauco-espalda.jpg"}, "Butaca": {"frente": "fotos/butaca-frente.jpg", "espalda": "fotos/butaca-espalda.jpg"}, "Fuente de Salud": {"frente": "fotos/fuente-frente.jpg", "espalda": "fotos/fuente-espalda.jpg"}, "Salud del Barrio Mío": {"frente": "fotos/barrio-frente.jpg", "espalda": "fotos/barrio-espalda.jpg"}};
+  // Envía el pedido al Apps Script (mismo Excel que la web de Google).
+  var URL_PEDIDOS = 'https://script.google.com/macros/s/AKfycbyPjhiR6BmQtfM1dq5akCuiGnnLKwjQH3-0-1VEMhr_hx_F5atnVe8GLO5rRRImrsBh5g/exec';
+  function enviarPedido_(d, ok, ko) {
+    var hecho = false, t = setTimeout(function () { if (!hecho) { hecho = true; var x = new Error(''); x.dudoso = true; ko(x); } }, 60000);
+    fetch(URL_PEDIDOS, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(d), redirect: 'follow'})
+      .then(function (res) { return res.json(); })
+      .then(function (r) {
+        if (hecho) return; hecho = true; clearTimeout(t);
+        if (r && r.ok) ok(r); else ko(new Error((r && r.error) || 'Algo ha fallado.'));
+      })
+      .catch(function () { if (hecho) return; hecho = true; clearTimeout(t); var x = new Error(''); x.dudoso = true; ko(x); });
+  }
+  var C = {"hermandad": "Hermandad de San Gonzalo", "grupo": "Grupo Joven San Gonzalo", "titulo": "Nuestra ropa", "subtitulo": "Reserva tu prenda y te avisamos cuando puedas recogerla.", "categorias": [{"nombre": "Sudaderas", "destacado": true}, {"nombre": "Camisetas", "destacado": false}], "modelos": [{"categoria": "Sudaderas", "nombre": "Camelauco", "descripcion": "Con capucha", "colores": ["Azul marino"], "precio": 25, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], "foto": ""}, {"categoria": "Sudaderas", "nombre": "Butaca", "descripcion": "Sin capucha", "colores": ["Crudo"], "precio": 20, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL"], "foto": ""}, {"categoria": "Camisetas", "nombre": "Fuente de Salud", "descripcion": "Oversize", "colores": ["Blanca"], "precio": 15, "precioNinos": 12, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL/2"], "notaTallas": "Tallas oversize: se recomienda pedir una talla menos los adultos.", "foto": ""}, {"categoria": "Camisetas", "nombre": "Salud del Barrio Mío", "descripcion": "Regular fit", "colores": ["Azul claro"], "precio": 12, "precioNinos": 10, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL 2/3"], "notaTallas": "Tallas regular fit: se recomienda pedir una talla más.", "foto": ""}], "notaTallas": "", "maxUnidadesPorLinea": 10, "pago": "En efectivo, en mano, al recoger el pedido.", "recogida": "Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.", "fechaLimite": "", "pedidosAbiertos": true, "enviarConfirmacionCliente": true, "avisoEquipoCadaPedido": false, "emailContacto": "grupo.joven@hermandaddesangonzalo.es", "remitente": "Grupo Joven San Gonzalo", "confirmacionIntro": "¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:", "confirmacionCierre": "Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. Gracias por apoyar al Grupo Joven de San Gonzalo.", "asuntoAviso": "Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo", "mensajeAviso": "Hola {nombre}, ¡tu pedido ya está listo! {prendas}. Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!", "privacidad": [["Responsable del tratamiento", "Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es"], ["Finalidad", "Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos."], ["Legitimación del tratamiento", "El tratamiento de datos está basado en consentimiento del propio interesado."], ["Conservación", "Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación."], ["Destinatarios de cesiones", "Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia."], ["Derechos de los interesados", "Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es)."]]};
+  var $ = function (id) { return document.getElementById(id); };
+  var actual = null, cantidad = 1, pila = ['inicio'], vista = 'inicio';
+  // Carrito: [{modelo, color, talla, cantidad}]. Se recuerda en este móvil por si se cierra la página.
+  var CLAVE = 'carroSanGonzalo', carro = [];
+  function modelo(n) { return C.modelos.filter(function (m) { return m.nombre === n; })[0]; }
+  function tallasDe(m) { return (m.tallasNinos || []).map(function (t) { return 'Niño/a ' + t; }).concat(m.tallas); }
+  try { carro = JSON.parse(localStorage.getItem(CLAVE) || '[]') || []; } catch (e) { carro = []; }
+  carro = carro.filter(function (l) { var m = l && modelo(l.modelo); return m && tallasDe(m).indexOf(l.talla) > -1 && m.colores.indexOf(l.color) > -1 && l.cantidad >= 1; });
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(carro)); } catch (e) {} }
+  var eur = function (n) { return n.toLocaleString('es-ES', {style: 'currency', currency: 'EUR'}).replace(',00', ''); };
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  // Devuelve {frente, espalda} de una prenda. Si solo hay una foto, no se muestra el giro.
+  function fotosDe(m) {
+    var f = FOTOS[m.nombre] || {};
+    if (typeof f === 'string') f = {frente: f};
+    return {frente: m.foto || f.frente || '', espalda: m.fotoEspalda || f.espalda || ''};
+  }
+  function foto(m) { return fotosDe(m).frente; }
+  function visor(m, pista) {
+    var f = fotosDe(m), dos = !!(f.frente && f.espalda);
+    var v = el('div', {'class': 'visor' + (dos ? ' dos' : '') + (dos && pista ? ' pista' : '')});
+    var g = el('div', {'class': 'giro'});
+    function cara(src, cls, alt) { var c = el('div', {'class': 'cara ' + cls}); if (src) c.appendChild(el('img', {src: src, alt: alt, decoding: 'async', draggable: 'false'})); return c; }
+    g.appendChild(cara(f.frente, 'frente', m.nombre + (dos ? ', por delante' : '')));
+    if (dos) g.appendChild(cara(f.espalda, 'espalda', m.nombre + ', por detrás'));
+    v.appendChild(g);
+    if (!dos) return v;
+    var seg = el('div', {'class': 'seg', role: 'group', 'aria-label': 'Ver la prenda'});
+    var bD = el('button', {type: 'button', 'aria-pressed': 'true'}, 'Delante');
+    var bE = el('button', {type: 'button', 'aria-pressed': 'false'}, 'Espalda');
+    seg.appendChild(bD); seg.appendChild(bE); v.appendChild(seg);
+    function poner(esp) {
+      v.classList.remove('pista'); v.classList.toggle('girada', esp);
+      bD.setAttribute('aria-pressed', String(!esp)); bE.setAttribute('aria-pressed', String(esp));
+    }
+    bD.onclick = function (e) { e.stopPropagation(); poner(false); };
+    bE.onclick = function (e) { e.stopPropagation(); poner(true); };
+    g.onclick = function (e) { e.stopPropagation(); poner(!v.classList.contains('girada')); };
+    // Deslizar el dedo a izquierda o derecha también gira la prenda
+    var x0 = null, y0 = null;
+    v.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+    v.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) poner(!v.classList.contains('girada'));
+    }, {passive: true});
+    return v;
+  }
+  function precioDe(m, talla) { return (talla && talla.indexOf('Niño/a ') === 0 && m.precioNinos != null) ? m.precioNinos : m.precio; }
+  function valor(name) { var e = document.querySelector('input[name=' + name + ']:checked'); return e ? e.value : ''; }
+  function singular(cat) { return cat.replace(/s$/, ''); }
+  function tallaTxt(t) { return t.indexOf('Niño/a ') === 0 ? t.replace('Niño/a ', '') + ' (niño/a)' : t; }
+  function unidades() { return carro.reduce(function (s, l) { return s + l.cantidad; }, 0); }
+  function totalCarro() { return carro.reduce(function (s, l) { return s + l.cantidad * precioDe(modelo(l.modelo), l.talla); }, 0); }
+
+  // --- Navegación entre pantallas (el botón Atrás del móvil también funciona) ---
+  var VISTAS = {inicio: 'vInicio', categoria: 'vCategoria', producto: 'vProducto', carrito: 'vCarrito', ok: 'vOk'};
+  function mostrar(v) {
+    vista = v;
+    for (var k in VISTAS) $(VISTAS[k]).hidden = k !== v;
+    $('volver').hidden = v === 'inicio' || v === 'ok';
+    if (v === 'carrito') pintarCarro();
+    ocultarToast(); pintarBarra();
+    window.scrollTo(0, 0);
+  }
+  // Botón del carrito arriba (siempre) y barra fija abajo (cuando hay prendas)
+  function pintarBarra() {
+    var n = unidades();
+    $('badge').hidden = !n; $('badge').textContent = n;
+    $('carroTop').hidden = !C.pedidosAbiertos;
+    var ver = n > 0 && C.pedidosAbiertos && vista !== 'carrito' && vista !== 'ok';
+    $('barraCarro').hidden = !ver;
+    document.body.classList.toggle('con-carro', ver);
+    $('barraTxt').textContent = n + (n === 1 ? ' prenda' : ' prendas') + ' · ' + eur(totalCarro());
+  }
+  function irCarrito() { if (vista !== 'carrito') ir('carrito'); }
+  $('carroTop').onclick = irCarrito;
+  $('barraBtn').onclick = irCarrito;
+  $('toastBtn').onclick = irCarrito;
+  var tToast = null;
+  function toast(t) {
+    $('toastTxt').textContent = t; $('toast').classList.add('si');
+    clearTimeout(tToast); tToast = setTimeout(ocultarToast, 3500);
+  }
+  function ocultarToast() { $('toast').classList.remove('si'); }
+  function ir(v, preparar) {
+    if (preparar) preparar();
+    pila.push(v); mostrar(v);
+    try { history.pushState({n: pila.length}, ''); } catch (e) {}
+  }
+  function atras() {
+    if (pila.length > 1) { pila.pop(); mostrar(pila[pila.length - 1]); }
+  }
+  window.addEventListener('popstate', atras);
+  $('volver').onclick = function () { try { history.back(); } catch (e) { atras(); } };
+
+  // --- Textos generales ---
+  $('marca').textContent = C.grupo;
+  $('titulo').textContent = C.titulo;
+  $('sub').textContent = C.subtitulo;
+  $('recogidaTxt').textContent = C.recogida.replace(/ Te avisaremos.*$/, '') + ' ' + C.pago;
+  if (C.fechaLimite) { $('fecha').textContent = C.fechaLimite; $('fecha').hidden = false; }
+  if (!C.pedidosAbiertos) $('cerrado').hidden = false;
+  $('pagoTxt').textContent = 'Pago: ' + C.pago;
+  $('pie').textContent = C.hermandad + ' · Sevilla';
+  // Ayuda / contacto: al pie de todas las pantallas y en la confirmación
+  function ayuda(caja) {
+    caja.appendChild(document.createTextNode('¿Dudas o necesitas ayuda? Escríbenos a '));
+    caja.appendChild(el('a', {href: 'mailto:' + C.emailContacto}, C.emailContacto));
+    caja.hidden = false;
+  }
+  if (C.emailContacto) {
+    var ct = el('div', {'class': 'contacto'}); ayuda(ct); $('pie').appendChild(ct);
+    ayuda($('okAyuda'));
+  }
+  C.privacidad.forEach(function (f) { $('privTabla').appendChild(el('dt', {}, f[0])); $('privTabla').appendChild(el('dd', {}, f[1])); });
+
+  // --- 1. Inicio: un botón grande por apartado ---
+  C.categorias.forEach(function (cat) {
+    var prods = C.modelos.filter(function (m) { return m.categoria === cat.nombre; });
+    if (!prods.length) return;
+    var b = el('button', {type: 'button', 'class': 'cat' + (cat.destacado ? '' : ' peq')});
+    var f = prods.map(function (m) { var o = fotosDe(m); return o.espalda || o.frente; }).filter(Boolean)[0];
+    if (f) b.appendChild(el('img', {src: f, alt: ''}));
+    if (cat.destacado) b.appendChild(el('span', {'class': 'nov'}, 'Novedad'));
+    var t = el('span', {'class': 'txt'});
+    var tt = el('span'); tt.appendChild(el('h2', {}, cat.nombre));
+    tt.appendChild(el('small', {}, prods.length + ' modelos · desde ' + eur(Math.min.apply(null, prods.map(function (m) { return m.precioNinos != null ? m.precioNinos : m.precio; })))));
+    t.appendChild(tt); t.appendChild(el('span', {'class': 'ir'}, 'Ver ›'));
+    b.appendChild(t);
+    b.onclick = function () { ir('categoria', function () { pintarCategoria(cat, prods); }); };
+    $('cats').appendChild(b);
+  });
+
+  // --- 2. Apartado: los modelos de esa categoría ---
+  function pintarCategoria(cat, prods) {
+    var h = $('catTitulo'); h.textContent = cat.nombre;
+    if (cat.destacado) h.appendChild(el('span', {'class': 'nov'}, 'Novedad'));
+    $('prods').innerHTML = '';
+    prods.forEach(function (m) {
+      var c = el('div', {'class': 'card'});
+      var f = visor(m, true);
+      var pvp = el('span', {'class': 'pvp'}, eur(m.precio));
+      if (m.precioNinos != null) pvp.appendChild(el('small', {}, 'Niños/as ' + eur(m.precioNinos)));
+      f.appendChild(pvp); c.appendChild(f);
+      var b = el('button', {type: 'button', 'class': 'cuerpo'});
+      b.appendChild(el('span', {'class': 'pre'}, (singular(cat.nombre) + ' · ' + m.descripcion).toUpperCase()));
+      b.appendChild(el('h3', {}, '“' + m.nombre + '”'));
+      b.appendChild(el('span', {'class': 'meta'}, 'Color: ' + m.colores.join(', ')));
+      b.appendChild(el('span', {'class': 'meta'}, (m.tallasNinos && m.tallasNinos.length ? 'Niños/as ' + m.tallasNinos[0] + ' a ' + m.tallasNinos[m.tallasNinos.length - 1] + ' · Adultos ' : 'Tallas ') + m.tallas[0] + ' a ' + m.tallas[m.tallas.length - 1]));
+      if (m.notaTallas) b.appendChild(el('span', {'class': 'meta dest'}, m.notaTallas));
+      b.appendChild(el('span', {'class': 'falso-btn'}, C.pedidosAbiertos ? 'Pedir esta ' + singular(cat.nombre).toLowerCase() : 'Pedidos cerrados'));
+      c.appendChild(b);
+      if (C.pedidosAbiertos) b.onclick = function () { ir('producto', function () { pintarProducto(m); }); };
+      $('prods').appendChild(c);
+    });
+  }
+
+  // --- 3. Prenda + formulario ---
+  function pintarProducto(m) {
+    actual = m; cantidad = 1; $('errProd').textContent = '';
+    $('pFoto').innerHTML = ''; $('pFoto').appendChild(visor(m, true));
+    $('pPre').textContent = (singular(m.categoria) + ' · ' + m.descripcion).toUpperCase();
+    $('pNombre').textContent = '“' + m.nombre + '”';
+    $('pPrecio').textContent = m.precioNinos != null ? eur(m.precio) + ' adultos · ' + eur(m.precioNinos) + ' niños/as' : eur(m.precio);
+
+    $('pColores').innerHTML = '';
+    $('pColorBloque').hidden = m.colores.length < 2;
+    m.colores.forEach(function (c, i) {
+      var inp = el('input', {type: 'radio', name: 'color', id: 'pc' + i, value: c});
+      if (m.colores.length === 1) inp.checked = true;
+      $('pColores').appendChild(inp); $('pColores').appendChild(el('label', {'for': 'pc' + i}, c));
+    });
+
+    $('pNota').textContent = m.notaTallas || C.notaTallas || '';
+    $('pNota').hidden = !$('pNota').textContent;
+    $('pTallas').innerHTML = '';
+    var ninos = m.tallasNinos || [];
+    function grupo(titulo, lista, pref) {
+      if (titulo) $('pTallas').appendChild(el('div', {'class': 'subt'}, titulo + (m.precioNinos != null ? ' · ' + eur(pref === 'n' ? m.precioNinos : m.precio) : '')));
+      var g = el('div', {'class': 'opciones'});
+      lista.forEach(function (t, i) {
+        var inp = el('input', {type: 'radio', name: 'talla', id: 'pt' + pref + i, value: (pref === 'n' ? 'Niño/a ' : '') + t});
+        inp.onchange = pintarTotal;
+        g.appendChild(inp); g.appendChild(el('label', {'for': 'pt' + pref + i}, t));
+      });
+      $('pTallas').appendChild(g);
+    }
+    if (ninos.length) grupo('Niños/as', ninos, 'n');
+    grupo(ninos.length ? 'Adultos' : '', m.tallas, 'a');
+    pintarTotal();
+  }
+  function pintarTotal() {
+    $('cantidad').textContent = cantidad;
+    var t = valor('talla');
+    $('pTotal').textContent = t ? eur(cantidad * precioDe(actual, t)) : 'Elige talla';
+  }
+  $('menos').onclick = function () { if (cantidad > 1) cantidad--; pintarTotal(); };
+  $('mas').onclick = function () { if (cantidad < C.maxUnidadesPorLinea) cantidad++; pintarTotal(); };
+
+  function mostrarError(t, campo, donde) {
+    var caja = $(donde || 'err');
+    caja.textContent = t;
+    var dest = campo ? $(campo) : caja;
+    dest.scrollIntoView({behavior: 'smooth', block: 'center'});
+    if (campo && dest.focus) setTimeout(function () { dest.focus({preventScroll: true}); }, 300);
+  }
+
+  // --- Añadir la prenda elegida al carrito ---
+  $('formProd').onsubmit = function (ev) {
+    ev.preventDefault();
+    var l = {modelo: actual.nombre, color: valor('color'), talla: valor('talla'), cantidad: cantidad};
+    if (!l.color) return mostrarError('Elige un color.', 'pColorBloque', 'errProd');
+    if (!l.talla) return mostrarError('Elige una talla.', 'pTallas', 'errProd');
+    var igual = carro.filter(function (x) { return x.modelo === l.modelo && x.color === l.color && x.talla === l.talla; })[0];
+    if (igual) igual.cantidad = Math.min(C.maxUnidadesPorLinea, igual.cantidad + l.cantidad);
+    else if (carro.length >= 20) return mostrarError('Has llegado al máximo de prendas distintas en un pedido.', null, 'errProd');
+    else carro.push(l);
+    guardar(); pintarBarra();
+    var b = $('badge'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    toast('Añadido: ' + l.cantidad + ' × ' + l.modelo + ', talla ' + tallaTxt(l.talla));
+    // Deja el formulario listo para añadir otra talla de la misma prenda
+    var ts = document.querySelectorAll('input[name=talla]');
+    for (var i = 0; i < ts.length; i++) ts[i].checked = false;
+    cantidad = 1; pintarTotal();
+  };
+  $('formProd').addEventListener('change', function () { $('errProd').textContent = ''; });
+
+  // --- 4. Carrito ---
+  function pintarCarro() {
+    var vacio = !carro.length;
+    $('carroVacio').hidden = !vacio; $('form').hidden = vacio;
+    $('carroSub').textContent = vacio ? '' : 'Revisa tus prendas y escribe tus datos para enviar el pedido.';
+    $('lineas').innerHTML = '';
+    carro.forEach(function (l) {
+      var m = modelo(l.modelo);
+      var fila = el('div', {'class': 'linea'});
+      fila.appendChild(el('img', {'class': 'mini', src: foto(m), alt: ''}));
+      var info = el('div', {'class': 'linfo'});
+      info.appendChild(el('b', {}, m.nombre));
+      info.appendChild(el('span', {'class': 'meta'}, singular(m.categoria) + ' · Talla ' + tallaTxt(l.talla) + (m.colores.length > 1 ? ' · ' + l.color : '')));
+      var ctr = el('div', {'class': 'lctr'});
+      var menos = el('button', {type: 'button', 'aria-label': 'Quitar una'}, '−');
+      var mas = el('button', {type: 'button', 'aria-label': 'Añadir una'}, '+');
+      menos.onclick = function () { if (l.cantidad > 1) l.cantidad--; else carro.splice(carro.indexOf(l), 1); cambiado(); };
+      mas.onclick = function () { if (l.cantidad < C.maxUnidadesPorLinea) { l.cantidad++; cambiado(); } };
+      ctr.appendChild(menos); ctr.appendChild(el('output', {}, String(l.cantidad))); ctr.appendChild(mas);
+      info.appendChild(ctr); fila.appendChild(info);
+      var der = el('div', {'class': 'lder'});
+      der.appendChild(el('b', {}, eur(l.cantidad * precioDe(m, l.talla))));
+      var q = el('button', {type: 'button', 'class': 'quitar'}, 'Quitar');
+      q.onclick = function () { carro.splice(carro.indexOf(l), 1); cambiado(); };
+      der.appendChild(q); fila.appendChild(der);
+      $('lineas').appendChild(fila);
+    });
+    $('total').textContent = eur(totalCarro());
+  }
+  function cambiado() { guardar(); pintarCarro(); pintarBarra(); }
+  function aInicio() { pila = ['inicio']; mostrar('inicio'); try { history.pushState({n: 1}, ''); } catch (e) {} }
+  $('seguir').onclick = aInicio;
+  $('verPrendas').onclick = aInicio;
+
+  $('form').onsubmit = function (ev) {
+    ev.preventDefault();
+    var lineas = carro.map(function (l) { return {modelo: l.modelo, color: l.color, talla: l.talla, cantidad: l.cantidad}; });
+    var d = {
+      nombre: $('nombre').value.trim(), movil: $('movil').value.trim(), email: $('email').value.trim(),
+      observaciones: $('obs').value.trim(), privacidad: $('priv').checked, lineas: lineas
+    };
+    if (!lineas.length) return mostrarError('Tu carrito está vacío.');
+    if (d.nombre.length < 3) return mostrarError('Escribe tu nombre y apellidos.', 'nombre');
+    if (d.movil.replace(/\D/g, '').length < 9) return mostrarError('Revisa el teléfono móvil.', 'movil');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return mostrarError('Revisa el correo electrónico.', 'email');
+    if (!d.privacidad) return mostrarError('Marca la casilla de protección de datos para enviar el pedido.');
+
+    $('err').textContent = ''; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
+    enviarPedido_(d, function (r) {
+        $('okNum').textContent = r.numero;
+        $('okDet').innerHTML = '';
+        lineas.forEach(function (l) {
+          $('okDet').appendChild(el('li', {}, l.cantidad + ' × ' + l.modelo + ' (' + l.color + '), talla ' + tallaTxt(l.talla)));
+        });
+        $('okTotal').textContent = eur(r.total);
+        $('okPago').textContent = C.pago; $('okRecogida').textContent = C.recogida;
+        $('okNota').hidden = !C.enviarConfirmacionCliente;
+        carro = []; guardar();
+        $('priv').checked = false; $('obs').value = '';
+        $('enviar').disabled = false; $('enviar').textContent = 'Enviar pedido';
+        pila = ['inicio', 'ok']; mostrar('ok');
+    }, function (e) {
+        if (e && e.dudoso) { mostrarError('No hemos podido confirmar si tu pedido ha llegado. Mira si te llega el correo de confirmación en unos minutos; si no llega, inténtalo de nuevo' + (C.emailContacto ? ' o escríbenos a ' + C.emailContacto : '') + '.'); $('enviar').disabled = false; $('enviar').textContent = 'Enviar pedido'; return; }
+        mostrarError((e && e.message ? e.message.replace(/^Error:\s*/, '') : 'Algo ha fallado.') + ' Tu pedido NO se ha enviado: inténtalo de nuevo.' + (C.emailContacto ? ' Si sigue fallando, escríbenos a ' + C.emailContacto + '.' : ''));
+        $('enviar').disabled = false; $('enviar').textContent = 'Enviar pedido';
+    });
+  };
+  $('form').addEventListener('input', function () { $('err').textContent = ''; });
+  $('form').addEventListener('change', function () { $('err').textContent = ''; });
+  // Volver al inicio: mantiene nombre, móvil y email ya escritos
+  $('otra').onclick = function () { pila = ['inicio']; mostrar('inicio'); };
+  pintarBarra();
+</script>
+</body>
+</html>
