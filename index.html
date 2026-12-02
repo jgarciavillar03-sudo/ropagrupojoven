@@ -160,6 +160,10 @@
   .vacio p{margin:0 0 4px;color:var(--suave)}
   .ok ul{margin:4px 0 8px;padding-left:20px}
   .ok li{margin:2px 0}
+  .video{margin:18px 0 0;position:relative;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 10px 26px rgba(42,26,29,.18);aspect-ratio:16/9}
+  .video video{display:block;width:100%;height:100%;object-fit:cover;background:#000;cursor:pointer}
+  .sonido{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 18px;background:rgba(210,178,122,.95);color:var(--granate-osc);font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .sonido svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -183,6 +187,12 @@
       <p id="sub"></p>
     </div>
   </section>
+  <div class="wrap" id="videoCaja">
+    <div class="video">
+      <video id="video" src="video/hdadsg-sudaderas.mp4" poster="video/hdadsg-sudaderas.jpg" playsinline muted autoplay loop preload="metadata"></video>
+      <button class="sonido" id="sonido" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Ver con sonido</button>
+    </div>
+  </div>
   <div class="wrap"><div class="cats" id="cats"></div></div>
   <section class="info">
     <div class="wrap">
@@ -387,11 +397,42 @@
 
   // --- Navegación entre pantallas (el botón Atrás del móvil también funciona) ---
   var VISTAS = {inicio: 'vInicio', categoria: 'vCategoria', producto: 'vProducto', carrito: 'vCarrito', ok: 'vOk'};
+  // Vídeo de portada: intenta sonar nada más entrar. Si el móvil no lo deja (casi todos lo bloquean
+  // hasta que se toca la pantalla), empieza sin sonido y el sonido entra con el primer toque.
+  // Al tocar el vídeo (o el botón) se abre a pantalla completa con sonido.
+  (function () {
+    var v = $('video'), b = $('sonido');
+    if (!v) return;
+    function quitarBoton() { if (!v.muted) b.hidden = true; }
+    function play() { var p = v.play(); return (p && p.catch) ? p : {catch: function () {}, then: function (f) { f(); return this; }}; }
+    v.muted = false;
+    play().then(quitarBoton).catch(function () { v.muted = true; play().catch(function () {}); });
+    function activarSonido() {
+      if (vista !== 'inicio' || !v.muted) return;
+      v.muted = false; play().then(quitarBoton).catch(function () {});
+    }
+    ['touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, activarSonido, {once: true, capture: true}); });
+    function pantallaCompleta(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      v.muted = false; v.controls = true; b.hidden = true;
+      play().catch(function () {});
+      try {
+        if (v.requestFullscreen) v.requestFullscreen().catch(function () {});
+        else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+        else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
+      } catch (err) {}
+    }
+    v.addEventListener('click', pantallaCompleta);
+    b.onclick = pantallaCompleta;
+    v.addEventListener('error', function () { $('videoCaja').hidden = true; });
+  })();
   function mostrar(v) {
     vista = v;
     for (var k in VISTAS) $(VISTAS[k]).hidden = k !== v;
     $('volver').hidden = v === 'inicio' || v === 'ok';
     if (v === 'carrito') pintarCarro();
+    var vid = $('video'); if (vid && v !== 'inicio' && !vid.paused) vid.pause();
+    if (vid && v === 'inicio' && vid.muted && vid.paused) { var pp = vid.play(); if (pp && pp.catch) pp.catch(function () {}); }
     ocultarToast(); pintarBarra();
     window.scrollTo(0, 0);
   }
