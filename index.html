@@ -123,6 +123,9 @@
   .ok .bloque{text-align:left}
   .ok .bloque p{margin:6px 0}
   .nota{font-size:13px;color:var(--suave)}
+  .wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;background:#1fa855;color:#fff;font:700 17px/1.2 Inter,system-ui,sans-serif;text-decoration:none;margin-top:14px;box-sizing:border-box;padding:0 16px}
+  .wa svg{width:22px;height:22px;flex:none}
+  .wa.peq{display:inline-flex;width:auto;min-height:44px;font-size:15px;margin:0 0 14px;padding:0 18px;border-radius:999px;letter-spacing:0}
   footer{text-align:center;font-family:var(--serif);font-size:14px;color:var(--suave);padding:18px 16px 26px;letter-spacing:.06em}
   .contacto{font-family:Inter,sans-serif;letter-spacing:0;font-size:14px;margin-top:8px;line-height:1.45}
   .contacto a{display:inline-block;color:var(--granate);font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
@@ -307,6 +310,7 @@
     </div>
     <p class="nota" id="okNota">Te hemos enviado un email con el resumen. Si no lo ves, revisa la carpeta de spam.</p>
     <p class="nota contacto" id="okAyuda" hidden></p>
+    <a class="wa" id="okWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>Compartir por WhatsApp</a>
     <button class="btn sec" id="otra" type="button">Volver al inicio</button>
   </div>
 </main>
@@ -477,7 +481,19 @@
   if (C.fechaLimite) { $('fecha').textContent = C.fechaLimite; $('fecha').hidden = false; }
   if (!C.pedidosAbiertos) $('cerrado').hidden = false;
   $('pagoTxt').textContent = 'Pago: ' + C.pago;
-  $('pie').textContent = C.hermandad + ' · Sevilla';
+  // Compartir por WhatsApp (a una persona o a un grupo: WhatsApp deja elegir)
+  var TEXTO_COMPARTIR = '¡Ya puedes reservar la ropa del ' + C.grupo + '! Sudaderas y camisetas aquí: https://tinyurl.com/ropagrupojoven';
+  var URL_WA = 'https://wa.me/?text=' + encodeURIComponent(TEXTO_COMPARTIR);
+  function botonWa(clase, texto) {
+    var a = el('a', {'class': clase, href: URL_WA, target: '_blank', rel: 'noopener'});
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+    a.appendChild(document.createTextNode(texto));
+    return a;
+  }
+  $('pie').textContent = '';
+  $('pie').appendChild(botonWa('wa peq', 'Compártelo por WhatsApp'));
+  $('pie').appendChild(el('div', {}, C.hermandad + ' · Sevilla'));
+  $('okWa').href = URL_WA;
   // Ayuda / contacto: al pie de todas las pantallas y en la confirmación
   function ayuda(caja) {
     caja.appendChild(document.createTextNode('¿Dudas o necesitas ayuda? Escríbenos a '));
