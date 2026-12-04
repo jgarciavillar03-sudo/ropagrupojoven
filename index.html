@@ -661,11 +661,17 @@
     $('recordar').hidden = !a.fin; $('opcionesRec').hidden = true; $('recordar').setAttribute('aria-expanded', 'false');
     if (a.fin) {
       var ini = a.fin - 4 * 3600000, fin = ini + 30 * 60000;
-      $('recIos').href = 'https://jgarciavillar03-sudo.github.io/ropagrupojoven/recordatorio-' + a.n + '.ics';
-      $('recGoogle').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      var ics = 'https://jgarciavillar03-sudo.github.io/ropagrupojoven/recordatorio-' + a.n + '.ics';
+      var gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
         '&text=' + encodeURIComponent('Último día para pedir la ropa · ' + C.grupo) +
         '&dates=' + fechaGoogle(ini) + '/' + fechaGoogle(fin) +
         '&details=' + encodeURIComponent('Hoy a las 23:59 se cierra la ' + (a.n === 1 ? '1ª tanda' : '2ª tanda, la última para Reyes') + '. Pide aquí: https://tinyurl.com/ropagrupojoven');
+      // Dentro de Instagram/Facebook el calendario no se puede abrir: se manda a Safari (iPhone) o a la app/Chrome (Android)
+      var ua = navigator.userAgent || '', enApp = /Instagram|FBAN|FBAV/i.test(ua);
+      $('recIos').href = enApp && /iPhone|iPad|iPod/i.test(ua) ? 'x-safari-' + ics : ics;
+      $('recGoogle').href = enApp && /Android/i.test(ua)
+        ? 'intent://' + gcal.replace(/^https:\/\//, '') + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(gcal) + ';end'
+        : (enApp && /iPhone|iPad|iPod/i.test(ua) ? 'x-safari-' + gcal : gcal);
     }
     $('tanda').hidden = false;
     $('carroTanda').hidden = !a.frase;
