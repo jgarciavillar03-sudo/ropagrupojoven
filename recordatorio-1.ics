@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Grupo Joven San Gonzalo//Pedidos ropa//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:tanda-1-ropagrupojoven@sangonzalo
+DTSTAMP:20261204T150727Z
+DTSTART:20261206T190000Z
+DTEND:20261206T193000Z
+SUMMARY:Último día para pedir la ropa · Grupo Joven San Gonzalo
+DESCRIPTION:Hoy a las 23:59 se cierra la 1ª tanda. Pide aquí: https://ti
+ nyurl.com/ropagrupojoven
+URL:https://tinyurl.com/ropagrupojoven
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Último día para pedir la ropa
+TRIGGER:-PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
