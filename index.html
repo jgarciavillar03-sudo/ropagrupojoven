@@ -127,6 +127,11 @@
   .ok .bloque{text-align:left}
   .ok .bloque p{margin:6px 0}
   .nota{font-size:13px;color:var(--suave)}
+  .tanda{background:var(--dorado);color:var(--granate-osc);font-size:14px;line-height:1.35;padding:9px 0;text-align:center}
+  .tanda .wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px 10px}
+  .tanda .cuenta{background:var(--granate-osc);color:#fff;border-radius:999px;padding:3px 11px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #okTanda{text-align:center}
+  .aviso-tanda{background:#fbf3e3;border:1px solid var(--dorado);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--granate-osc);margin:0 0 12px;text-align:left}
   .wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:12px;background:#1fa855;color:#fff;font:700 17px/1.2 Inter,system-ui,sans-serif;text-decoration:none;margin-top:14px;box-sizing:border-box;padding:0 16px}
   .wa svg{width:22px;height:22px;flex:none}
   .wa.peq{display:inline-flex;width:auto;min-height:44px;font-size:15px;margin:0 0 14px;padding:0 18px;border-radius:999px;letter-spacing:0}
@@ -191,6 +196,7 @@
     </button>
   </div>
 </header>
+<div class="tanda" id="tanda" role="status" hidden><div class="wrap"><span id="tandaTxt"></span><span class="cuenta" id="tandaCuenta" hidden></span></div></div>
 
 <!-- 1. Inicio -->
 <main id="vInicio">
@@ -296,6 +302,7 @@
       </div>
 
       <div class="pie-form">
+        <p class="aviso-tanda" id="carroTanda" hidden></p>
         <div class="err" id="err" role="alert"></div>
         <button class="btn" id="enviar" type="submit">Enviar pedido</button>
       </div>
@@ -310,6 +317,7 @@
     <h2>¡Pedido recibido!</h2>
     <div>Tu número de pedido es</div>
     <div class="num" id="okNum"></div>
+    <p class="aviso-tanda" id="okTanda" hidden></p>
     <div class="bloque">
       <p><b>Prendas:</b></p>
       <ul id="okDet"></ul>
@@ -349,7 +357,7 @@
       })
       .catch(function () { if (hecho) return; hecho = true; clearTimeout(t); var x = new Error(''); x.dudoso = true; ko(x); });
   }
-  var C = {"hermandad": "Hermandad de San Gonzalo", "grupo": "Grupo Joven San Gonzalo", "titulo": "Nuestra ropa", "subtitulo": "Reserva tu prenda y te avisamos cuando puedas recogerla.", "categorias": [{"nombre": "Sudaderas", "destacado": true}, {"nombre": "Camisetas", "destacado": false}], "modelos": [{"categoria": "Sudaderas", "nombre": "Camelauco", "descripcion": "Con capucha", "colores": ["Azul marino"], "precio": 25, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], "foto": ""}, {"categoria": "Sudaderas", "nombre": "Butaca", "descripcion": "Sin capucha", "colores": ["Crudo"], "precio": 20, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL"], "foto": ""}, {"categoria": "Camisetas", "nombre": "Fuente de Salud", "descripcion": "Oversize", "colores": ["Blanca"], "precio": 15, "precioNinos": 12, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL/2"], "notaTallas": "Tallas oversize: se recomienda pedir una talla menos los adultos.", "foto": ""}, {"categoria": "Camisetas", "nombre": "Salud del Barrio Mío", "descripcion": "Regular fit", "colores": ["Azul claro"], "precio": 12, "precioNinos": 10, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL 2/3"], "notaTallas": "Tallas regular fit: se recomienda pedir una talla más.", "foto": ""}], "notaTallas": "", "maxUnidadesPorLinea": 10, "pago": "En efectivo, en mano, al recoger el pedido.", "recogida": "Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.", "fechaLimite": "", "pedidosAbiertos": true, "enviarConfirmacionCliente": true, "avisoEquipoCadaPedido": false, "emailContacto": "grupo.joven@hermandaddesangonzalo.es", "remitente": "Grupo Joven San Gonzalo", "confirmacionIntro": "¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:", "confirmacionCierre": "Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. Gracias por apoyar al Grupo Joven de San Gonzalo.", "asuntoAviso": "Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo", "mensajeAviso": "Hola {nombre}, ¡tu pedido ya está listo! {prendas}. Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!", "privacidad": [["Responsable del tratamiento", "Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es"], ["Finalidad", "Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos."], ["Legitimación del tratamiento", "El tratamiento de datos está basado en consentimiento del propio interesado."], ["Conservación", "Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación."], ["Destinatarios de cesiones", "Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia."], ["Derechos de los interesados", "Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es)."]]};
+  var C = {"hermandad": "Hermandad de San Gonzalo", "grupo": "Grupo Joven San Gonzalo", "titulo": "Nuestra ropa", "subtitulo": "Reserva tu prenda y te avisamos cuando puedas recogerla.", "categorias": [{"nombre": "Sudaderas", "destacado": true}, {"nombre": "Camisetas", "destacado": false}], "modelos": [{"categoria": "Sudaderas", "nombre": "Camelauco", "descripcion": "Con capucha", "colores": ["Azul marino"], "precio": 25, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], "foto": ""}, {"categoria": "Sudaderas", "nombre": "Butaca", "descripcion": "Sin capucha", "colores": ["Crudo"], "precio": 20, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL"], "foto": ""}, {"categoria": "Camisetas", "nombre": "Fuente de Salud", "descripcion": "Oversize", "colores": ["Blanca"], "precio": 15, "precioNinos": 12, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL/2"], "notaTallas": "Tallas oversize: se recomienda pedir una talla menos los adultos.", "foto": ""}, {"categoria": "Camisetas", "nombre": "Salud del Barrio Mío", "descripcion": "Regular fit", "colores": ["Azul claro"], "precio": 12, "precioNinos": 10, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL 2/3"], "notaTallas": "Tallas regular fit: se recomienda pedir una talla más.", "foto": ""}], "notaTallas": "", "maxUnidadesPorLinea": 10, "pago": "En efectivo, en mano, al recoger el pedido.", "recogida": "Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.", "fechaLimite": "", "pedidosAbiertos": true, "enviarConfirmacionCliente": true, "avisoEquipoCadaPedido": false, "emailContacto": "grupo.joven@hermandaddesangonzalo.es", "remitente": "Grupo Joven San Gonzalo", "tandas": [{"fin": "2026-12-07T00:00:00+01:00", "cierre": "domingo 6 de diciembre", "franja": "1ª tanda", "frase": "Tu pedido entra en la 1ª tanda (se cierra el domingo 6 de diciembre)."}, {"fin": "2026-12-14T00:00:00+01:00", "cierre": "domingo 13 de diciembre", "franja": "Última tanda para Reyes", "frase": "Tu pedido entra en la 2ª tanda, la última para Reyes (se cierra el domingo 13 de diciembre)."}], "tandaDespues": {"franja": "Pedidos después de Reyes", "texto": "Los pedidos de ahora ya no llegan para Reyes: los preparamos en la siguiente tanda y te avisamos cuando estén.", "frase": "Tu pedido entra en la tanda de después de Reyes: ya no llega para el día de Reyes."}, "confirmacionIntro": "¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:", "confirmacionCierre": "Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. Gracias por apoyar al Grupo Joven de San Gonzalo.", "asuntoAviso": "Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo", "mensajeAviso": "Hola {nombre}, ¡tu pedido ya está listo! {prendas}. Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!", "privacidad": [["Responsable del tratamiento", "Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es"], ["Finalidad", "Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos."], ["Legitimación del tratamiento", "El tratamiento de datos está basado en consentimiento del propio interesado."], ["Conservación", "Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación."], ["Destinatarios de cesiones", "Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia."], ["Derechos de los interesados", "Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es)."]]};
   var $ = function (id) { return document.getElementById(id); };
   var actual = null, cantidad = 1, pila = ['inicio'], vista = 'inicio';
   // Carrito: [{modelo, color, talla, cantidad}]. Se recuerda en este móvil por si se cierra la página.
@@ -607,6 +615,38 @@
     if (campo && dest.focus) setTimeout(function () { dest.focus({preventScroll: true}); }, 300);
   }
 
+  // --- Tandas del distribuidor: franja con cuenta atrás (cambia sola al pasar cada cierre) ---
+  function tandaActual() {
+    var T = C.tandas || [], ahora = Date.now();
+    if (!T.length) return null;
+    for (var i = 0; i < T.length; i++) {
+      var fin = new Date(T[i].fin).getTime();
+      if (ahora < fin) return {n: i + 1, franja: T[i].franja, texto: 'Pide hasta el ' + T[i].cierre, frase: T[i].frase, fin: fin};
+    }
+    var D = C.tandaDespues || {};
+    return {n: T.length + 1, franja: D.franja, texto: D.texto, frase: D.frase, fin: null};
+  }
+  function quedan(ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
+    if (d) return 'Quedan ' + d + (d === 1 ? ' día ' : ' días ') + h + ' h';
+    if (h) return 'Quedan ' + h + ' h ' + mi + ' min';
+    return 'Quedan ' + mi + ' min';
+  }
+  function pintarTanda() {
+    var a = tandaActual();
+    if (!a || !C.pedidosAbiertos) { $('tanda').hidden = true; $('carroTanda').hidden = true; return; }
+    var t = $('tandaTxt'); t.textContent = '';
+    if (a.franja) { t.appendChild(el('b', {}, a.franja)); t.appendChild(document.createTextNode(' · ')); }
+    t.appendChild(document.createTextNode(a.texto || ''));
+    $('tandaCuenta').hidden = !a.fin;
+    if (a.fin) $('tandaCuenta').textContent = quedan(a.fin - Date.now());
+    $('tanda').hidden = false;
+    $('carroTanda').hidden = !a.frase;
+    $('carroTanda').textContent = a.frase ? a.frase.replace(/^Tu pedido entra/, 'Si lo envías ahora, tu pedido entra') : '';
+  }
+  pintarTanda();
+  setInterval(pintarTanda, 20000);
+
   // --- Caramelo que vuela hasta la cesta al añadir una prenda ---
   var CARAMELO = '<svg viewBox="0 0 40 20" aria-hidden="true"><path d="M11 10 1.5 3.2c-.8-.6-1.8 0-1.6 1l1.2 5.8-1.2 5.8c-.2 1 .8 1.6 1.6 1L11 10z" fill="#f1e2c0"/><path d="M29 10l9.5-6.8c.8-.6 1.8 0 1.6 1l-1.2 5.8 1.2 5.8c.2 1-.8 1.6-1.6 1L29 10z" fill="#f1e2c0"/><ellipse cx="20" cy="10" rx="10" ry="7.2" fill="#d2b27a"/><path d="M14 4.4 21 16.6M19.4 3 26 15M24.6 3.6 28.8 11" stroke="#7b1426" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="17" cy="6.6" rx="3.6" ry="1.4" fill="#fff" opacity=".45"/></svg>';
   function botarCesta() {
@@ -717,6 +757,8 @@
     $('err').textContent = ''; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
     enviarPedido_(d, function (r) {
         $('okNum').textContent = r.numero;
+        var ft = r.tandaFrase || (tandaActual() || {}).frase;
+        $('okTanda').hidden = !ft; $('okTanda').textContent = ft || '';
         $('okDet').innerHTML = '';
         lineas.forEach(function (l) {
           $('okDet').appendChild(el('li', {}, l.cantidad + ' × ' + l.modelo + ' (' + l.color + '), talla ' + tallaTxt(l.talla)));
