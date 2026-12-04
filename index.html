@@ -140,6 +140,10 @@
   .carro-top svg{width:28px;height:28px}
   .badge{position:absolute;top:3px;right:2px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--dorado);color:var(--granate-osc);font-size:12px;font-weight:700;line-height:19px;text-align:center}
   .badge.salta{animation:salta .5s ease}
+  .caramelo{position:fixed;left:0;top:0;z-index:60;pointer-events:none;will-change:transform}
+  .caramelo i{display:block;will-change:transform}
+  .caramelo svg{display:block;width:34px;height:17px;filter:drop-shadow(0 3px 4px rgba(60,8,18,.35));will-change:transform,opacity}
+  .carro-top svg{transform-origin:50% 90%}
   @keyframes salta{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
   .barra-carro{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(247,242,234,0),var(--fondo) 30%)}
   .barra-carro button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:608px;margin:0 auto;border:0;border-radius:14px;min-height:56px;padding:0 18px;background:var(--granate-osc);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(92,14,28,.35)}
@@ -603,6 +607,46 @@
     if (campo && dest.focus) setTimeout(function () { dest.focus({preventScroll: true}); }, 300);
   }
 
+  // --- Caramelo que vuela hasta la cesta al añadir una prenda ---
+  var CARAMELO = '<svg viewBox="0 0 40 20" aria-hidden="true"><path d="M11 10 1.5 3.2c-.8-.6-1.8 0-1.6 1l1.2 5.8-1.2 5.8c-.2 1 .8 1.6 1.6 1L11 10z" fill="#f1e2c0"/><path d="M29 10l9.5-6.8c.8-.6 1.8 0 1.6 1l-1.2 5.8 1.2 5.8c.2 1-.8 1.6-1.6 1L29 10z" fill="#f1e2c0"/><ellipse cx="20" cy="10" rx="10" ry="7.2" fill="#d2b27a"/><path d="M14 4.4 21 16.6M19.4 3 26 15M24.6 3.6 28.8 11" stroke="#7b1426" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="17" cy="6.6" rx="3.6" ry="1.4" fill="#fff" opacity=".45"/></svg>';
+  function botarCesta() {
+    var b = $('badge'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    var ic = document.querySelector('#carroTop svg');
+    if (ic && ic.animate) ic.animate([{transform: 'rotate(0) scale(1)'}, {transform: 'rotate(-12deg) scale(1.12)', offset: .25}, {transform: 'rotate(9deg) scale(1.06)', offset: .5}, {transform: 'rotate(-4deg) scale(1.02)', offset: .75}, {transform: 'rotate(0) scale(1)'}], {duration: 520, easing: 'ease-out'});
+  }
+  function lanzarCaramelo(desde) {
+    var cesta = document.querySelector('#carroTop svg');
+    var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (quieto || !desde || !cesta || !document.body.animate || $('carroTop').hidden) return botarCesta();
+    var a = desde.getBoundingClientRect(), c = cesta.getBoundingClientRect();
+    var x0 = a.left + a.width / 2 - 17, y0 = a.top + a.height / 2 - 8.5;
+    var x1 = c.left + c.width / 2 - 17, y1 = c.top + c.height * .45 - 8.5;
+    var dy = y1 - y0, sube = dy < 0;
+    // Punto más alto del vuelo: justo encima de la cesta (sin salirse de la pantalla).
+    var pico = Math.max(6, Math.min(y0, y1) - (sube ? 24 : 80)) - y0;
+    var fuera = el('div', {'class': 'caramelo'}), dentro = el('i');
+    dentro.innerHTML = CARAMELO; fuera.appendChild(dentro); document.body.appendChild(fuera);
+    fuera.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px)';
+    var dur = 850;
+    // Horizontal constante y vertical con subida y caída: así sale una parábola suave.
+    fuera.animate([{transform: 'translate(' + x0 + 'px,' + y0 + 'px)'}, {transform: 'translate(' + x1 + 'px,' + y0 + 'px)'}], {duration: dur, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards'});
+    dentro.animate([
+      {transform: 'translateY(0)', easing: 'cubic-bezier(.2,.7,.4,1)'},
+      {transform: 'translateY(' + pico + 'px)', offset: sube ? .7 : .38, easing: 'cubic-bezier(.5,0,.9,.5)'},
+      {transform: 'translateY(' + dy + 'px)'}
+    ], {duration: dur, fill: 'forwards'});
+    var svg = dentro.firstChild;
+    var anim = svg.animate([
+      {transform: 'rotate(0) scale(.6)', opacity: 0},
+      {transform: 'rotate(90deg) scale(1.15)', opacity: 1, offset: .15},
+      {transform: 'rotate(300deg) scale(1)', opacity: 1, offset: .8},
+      {transform: 'rotate(360deg) scale(.4)', opacity: 0}
+    ], {duration: dur, easing: 'linear', fill: 'forwards'});
+    var hecho = false;
+    function fin() { if (hecho) return; hecho = true; if (fuera.parentNode) fuera.parentNode.removeChild(fuera); botarCesta(); }
+    anim.onfinish = fin; setTimeout(fin, dur + 300);
+  }
+
   // --- Añadir la prenda elegida al carrito ---
   $('formProd').onsubmit = function (ev) {
     ev.preventDefault();
@@ -614,7 +658,7 @@
     else if (carro.length >= 20) return mostrarError('Has llegado al máximo de prendas distintas en un pedido.', null, 'errProd');
     else carro.push(l);
     guardar(); pintarBarra();
-    var b = $('badge'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    lanzarCaramelo($('anadir'));
     toast('Añadido: ' + l.cantidad + ' × ' + l.modelo + ', talla ' + tallaTxt(l.talla));
     // Deja el formulario listo para añadir otra talla de la misma prenda
     var ts = document.querySelectorAll('input[name=talla]');
