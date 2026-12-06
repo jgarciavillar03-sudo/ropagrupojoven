@@ -1,0 +1,121 @@
+/**
+ * ENVIAR DESDE EL MÓVIL · casillas en la pestaña "Avisos" (columnas F, G y H).
+ * En la app de Hojas de cálculo los botones-imagen no funcionan; las casillas sí.
+ * Ejecutar UNA vez la función activarCasillas (y dar a "Permitir").
+ */
+function activarCasillas() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Avisos');
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'casillaMovil') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('casillaMovil').forSpreadsheet(ss).onEdit().create();
+  sh.setColumnWidth(5, 24); sh.setColumnWidth(6, 70); sh.setColumnWidth(7, 90); sh.setColumnWidth(8, 300);
+  sh.getRange('F1').setValue('Desde el móvil').setFontSize(16).setFontWeight('bold').setFontColor('#7b1426').setFontFamily('Georgia');
+  sh.getRange('F3:H3').setValues([['Tanda', 'Enviar', 'Resultado']]).setFontWeight('bold').setFontColor('#6e5f61');
+  const v = SpreadsheetApp.newDataValidation().requireValueInList(['1', '2', '3'], true).build();
+  sh.getRange('F4').setValue('1').setDataValidation(v).setHorizontalAlignment('center');
+  sh.getRange('G4').insertCheckboxes().setValue(false);
+  sh.getRange('H4').setValue('Marca la casilla para avisar "ya está listo" a la tanda de la izquierda.').setWrap(true);
+  sh.getRange('G14').insertCheckboxes().setValue(false);
+  sh.getRange('H14').setValue('Marca la casilla para mandar el recordatorio de la tanda a todos los de Pedidos.').setWrap(true);
+  sh.getRange('F4:H4').setVerticalAlignment('middle');
+  sh.getRange('F14:H14').setVerticalAlignment('middle');
+}
+
+/** Se ejecuta sola al marcar una casilla (activador instalado por activarCasillas). */
+function casillaMovil(e) {
+  if (!e || !e.range) return;
+  const r = e.range, sh = r.getSheet();
+  if (sh.getName() !== 'Avisos' || r.getColumn() !== 7 || (r.getRow() !== 4 && r.getRow() !== 14)) return;
+  if (r.getValue() !== true) return;
+  const estado = sh.getRange(r.getRow(), 8);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) { r.setValue(false); return; } // ya hay un envío en marcha: no se repite
+  try {
+    estado.setValue('Enviando… no toques nada.');
+    SpreadsheetApp.flush();
+    const msg = r.getRow() === 14 ? recordatorioMovil_() : avisarMovil_(parseInt(sh.getRange('F4').getValue(), 10));
+    estado.setValue(Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM HH:mm') + ' · ' + msg);
+  } catch (err) {
+    estado.setValue('Error: ' + err.message);
+  } finally {
+    r.setValue(false);
+    lock.releaseLock();
+  }
+}
+
+function recordatorioMovil_() {
+  const c0 = correoRecordatorio_('');
+  const clave = 'recordatorioTanda' + c0.tanda;
+  const props = PropertiesService.getScriptProperties();
+  const hechos = JSON.parse(props.getProperty(clave) || '{}');
+  const datos = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_PEDIDOS).getDataRange().getValues();
+  const gente = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const email = String(datos[i][COL.email - 1] || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || gente[email] || hechos[email]) continue;
+    gente[email] = String(datos[i][COL.nombre - 1] || '').trim().split(' ')[0];
+    orden.push(email);
+  }
+  if (!orden.length) return 'Nadie nuevo: ya lo recibieron todos en esta tanda.';
+  let enviados = 0, fallos = 0;
+  for (let k = 0; k < orden.length; k++) {
+    if (MailApp.getRemainingDailyQuota() < 1) break;
+    const email = orden[k];
+    try {
+      const c = correoRecordatorio_(gente[email]);
+      MailApp.sendEmail({ to: email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined, subject: c.asunto, htmlBody: c.html });
+      hechos[email] = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM HH:mm');
+      enviados++;
+    } catch (e) { fallos++; }
+    if (k % 10 === 9) props.setProperty(clave, JSON.stringify(hechos));
+  }
+  props.setProperty(clave, JSON.stringify(hechos));
+  const quedan = orden.length - enviados - fallos;
+  return 'Recordatorio enviado a ' + enviados + ' persona(s).' + (fallos ? ' ' + fallos + ' con error.' : '') +
+    (quedan > 0 ? ' Faltan ' + quedan + ' por el límite diario de Gmail: márcala otra vez mañana.' : '');
+}
+
+function avisarMovil_(hastaTanda) {
+  const nt = CONFIG.tandas.length;
+  if (!(hastaTanda >= 1 && hastaTanda <= nt + 1)) return 'Elige la tanda (1, 2 o 3) en la casilla de la izquierda.';
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_PEDIDOS);
+  const datos = sh.getDataRange().getValues();
+  const grupos = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i], num = f[COL.pedido - 1];
+    if (!num || String(f[COL.avisado - 1]).indexOf('Sí') === 0 || esSi_(f[COL.entregado - 1]) || tandaFila_(f) > hastaTanda) continue;
+    const clave = num + '|' + String(f[COL.email - 1]).toLowerCase();
+    if (!grupos[clave]) { grupos[clave] = { filas: [], email: String(f[COL.email - 1]), nombre: String(f[COL.nombre - 1]), pedido: num }; orden.push(clave); }
+    grupos[clave].filas.push(i + 1);
+  }
+  if (!orden.length) return 'No hay pedidos pendientes de avisar en la tanda ' + hastaTanda + (hastaTanda > 1 ? ' ni anteriores.' : '.');
+  let enviados = 0, fallos = 0;
+  const hoy = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM/yyyy HH:mm');
+  for (let k = 0; k < orden.length; k++) {
+    if (MailApp.getRemainingDailyQuota() < 1) break;
+    const g = grupos[orden[k]];
+    const lineas = g.filas.map(function (fila) { return datos[fila - 1]; });
+    const v = {
+      nombre: g.nombre.split(' ')[0], pedido: g.pedido,
+      prendas: lineas.map(function (f) {
+        return f[COL.cantidad - 1] + ' × ' + f[COL.prenda - 1] + ' (talla ' + String(f[COL.talla - 1]).replace(/^Niño\/a (.*)$/, '$1 niño/a') + ')';
+      }).join(', '),
+      importe: lineas.reduce(function (s, f) { return s + Number(f[COL.importe - 1] || 0); }, 0),
+      prenda: lineas[0][COL.prenda - 1], talla: tallaTxt_(String(lineas[0][COL.talla - 1])), cantidad: lineas[0][COL.cantidad - 1]
+    };
+    try {
+      MailApp.sendEmail({
+        to: g.email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined,
+        subject: rellenar_(CONFIG.asuntoAviso, v),
+        htmlBody: plantillaEmail_('¡Tu pedido está listo!', '<p>' + esc_(rellenar_(CONFIG.mensajeAviso, v)) + '</p>')
+      });
+      g.filas.forEach(function (fila) { sh.getRange(fila, COL.avisado).setValue('Sí (' + hoy + ')'); });
+      enviados++;
+    } catch (e) { fallos++; }
+  }
+  const quedan = orden.length - enviados - fallos;
+  return 'Aviso "ya está listo" enviado a ' + enviados + ' pedido(s) de la tanda ' + hastaTanda + (hastaTanda > 1 ? ' o anteriores.' : '.') +
+    (fallos ? ' ' + fallos + ' con error.' : '') + (quedan > 0 ? ' Faltan ' + quedan + ' por el límite diario: márcala otra vez mañana.' : '');
+}
