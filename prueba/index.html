@@ -259,8 +259,9 @@
   <div class="wrap"><div class="cats" id="cats"></div></div>
   <section class="info">
     <div class="wrap">
-      <h4>Recogida y pago</h4>
+      <h4 id="infoTit">Recogida y pago</h4>
       <p id="recogidaTxt"></p>
+      <p id="domicilioTxt" style="margin-top:8px" hidden></p>
       <p id="fecha" style="margin-top:8px" hidden></p>
       <p id="cerrado" style="margin-top:10px;color:var(--dorado)" hidden>Los pedidos están cerrados por ahora. ¡Gracias!</p>
     </div>
@@ -586,6 +587,7 @@
   $('titulo').textContent = C.titulo;
   $('sub').textContent = C.subtitulo;
   $('recogidaTxt').textContent = C.recogida.replace(/ Te avisaremos.*$/, '') + ' ' + C.pago;
+  if (C.envio && C.envio.activo) $('recogidaTxt').insertBefore(el('b', {style: 'display:block;color:var(--dorado)'}, 'Si estás en Sevilla'), $('recogidaTxt').firstChild);
   if (C.fechaLimite) { $('fecha').textContent = C.fechaLimite; $('fecha').hidden = false; }
   if (!C.pedidosAbiertos) $('cerrado').hidden = false;
   // --- Entrega: recogida o envío a domicilio ---
@@ -604,7 +606,10 @@
     $('entCasaTxt').textContent = 'Te lo manda el fabricante a casa. ' + ENVIO.zona.replace(/\.$/, '') + '. Pago por Bizum por adelantado.';
     $('entCasaPrecio').textContent = '+' + eur(ENVIO.precio);
     $('dirZona').textContent = ENVIO.zona;
-    $('recogidaTxt').textContent += ' ¿No estás en Sevilla? También lo enviamos a domicilio a toda la península por ' + eur(ENVIO.precio) + ' (pago por Bizum).';
+    $('domicilioTxt').hidden = false;
+    $('infoTit').textContent = 'Recogida, envío y pago';
+    $('domicilioTxt').appendChild(el('b', {style: 'display:block;color:var(--dorado)'}, 'Si no estás en Sevilla'));
+    $('domicilioTxt').appendChild(document.createTextNode('Te lo enviamos a casa a toda la península por ' + eur(ENVIO.precio) + ' más por pedido, lleve las prendas que lleve. Se paga por adelantado al hacer el pedido. No enviamos a Baleares, Canarias, Ceuta ni Melilla.'));
   }
   function pintarEntrega() {
     var dom = entrega() === 'domicilio';
