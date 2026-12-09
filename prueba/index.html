@@ -368,6 +368,20 @@
         <label class="check"><input type="checkbox" id="priv"> <span>He leído y acepto la Ley de Protección de datos.</span></label>
       </div>
 
+      <div class="bloque" id="pagoBloque" hidden>
+        <h3>Paga ahora por Bizum</h3>
+        <p class="nota" style="margin:0">Los pedidos a domicilio se pagan antes de enviarlos. Haz el Bizum y después pulsa "Enviar pedido".</p>
+        <div class="bizum">
+          <div class="t">Bizum de</div>
+          <div class="imp" id="pbImp"></div>
+          <div class="nro" id="pbNum"></div>
+          <div class="con">Concepto: <b id="pbCon">tu nombre y apellidos</b></div>
+          <button type="button" class="copiar" id="pbCopiar">Copiar número de Bizum</button>
+          <p>Tu pedido no entra en la fabricación hasta que comprobemos que nos ha llegado el Bizum.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="bizumHecho"> <span id="bizumHechoTxt">Ya he hecho el Bizum.</span></label>
+      </div>
+
       <div class="pie-form">
         <p class="aviso-tanda" id="carroTanda" hidden></p>
         <div class="err" id="err" role="alert"></div>
@@ -386,13 +400,13 @@
     <div class="num" id="okNum"></div>
     <p class="aviso-tanda" id="okTanda" hidden></p>
     <div class="bizum" id="okBizum" hidden>
-      <div class="t">Último paso: paga por Bizum</div>
+      <div class="t">Bizum pendiente de comprobar</div>
       <div class="imp" id="okBizumImp"></div>
       <div>al número</div>
       <div class="nro" id="okBizumNum"></div>
       <div class="con">Concepto: <b id="okBizumCon"></b></div>
       <button type="button" class="copiar" id="okCopiar">Copiar número de Bizum</button>
-      <p>Tu pedido se prepara cuando recibimos el Bizum. Pon tu número de pedido en el concepto para que sepamos que es tuyo.</p>
+      <p>Comprobamos que nos ha llegado tu Bizum y entonces tu pedido entra en la fabricación. Si aún no lo has hecho, hazlo ahora con tu nombre en el concepto.</p>
     </div>
     <div class="bloque">
       <p><b>Prendas:</b></p>
@@ -599,7 +613,24 @@
     if (dom) $('envioImp').textContent = eur(ENVIO.precio);
     $('pagoTxt').textContent = dom ? 'Pago: ' + ENVIO.pago : (entrega() ? 'Pago: ' + C.pago : '');
     if (carro.length) $('total').textContent = eur(totalCarro() + envioActual());
+    pintarPago();
   }
+  function pintarPago() {
+    var dom = entrega() === 'domicilio';
+    $('pagoBloque').hidden = !dom;
+    if (!dom) return;
+    var t = eur(totalCarro() + envioActual());
+    $('pbImp').textContent = t;
+    $('pbNum').textContent = 'al ' + ENVIO.bizum;
+    $('pbCon').textContent = $('nombre').value.trim() || 'tu nombre y apellidos';
+    $('bizumHechoTxt').textContent = 'Ya he hecho el Bizum de ' + t + ' al ' + ENVIO.bizum + '.';
+  }
+  $('nombre').addEventListener('input', pintarPago);
+  $('pbCopiar').onclick = function () {
+    var n = String(ENVIO.bizum).replace(/\s/g, ''), b = this;
+    function hecho() { b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = 'Copiar número de Bizum'; }, 2000); }
+    try { navigator.clipboard.writeText(n).then(hecho, function () {}); } catch (e) {}
+  };
   $('entrega').addEventListener('change', function () { pintarEntrega(); try { localStorage.setItem('entregaSanGonzalo', entrega()); } catch (e) {} });
   $('cp').addEventListener('input', function () {
     var v = this.value.replace(/\D/g, '').slice(0, 5); if (v !== this.value) this.value = v;
@@ -875,6 +906,7 @@
       $('lineas').appendChild(fila);
     });
     $('total').textContent = eur(totalCarro() + envioActual());
+    if (typeof pintarPago === 'function' && ENVIO) pintarPago();
   }
   function cambiado() { guardar(); pintarCarro(); pintarBarra(); }
   function aInicio() { pila = ['inicio']; mostrar('inicio'); try { history.pushState({n: 1}, ''); } catch (e) {} }
@@ -902,6 +934,10 @@
     if (d.movil.replace(/\D/g, '').length < 9) return mostrarError('Revisa el teléfono móvil.', 'movil');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return mostrarError('Revisa el correo electrónico.', 'email');
     if (!d.privacidad) return mostrarError('Marca la casilla de protección de datos para enviar el pedido.');
+    if (d.entrega === 'domicilio') {
+      d.bizumHecho = $('bizumHecho').checked;
+      if (!d.bizumHecho) return mostrarError('Para el envío a domicilio, haz primero el Bizum de ' + eur(totalCarro() + envioActual()) + ' al ' + ENVIO.bizum + ' y marca la casilla "Ya he hecho el Bizum".', 'bizumHecho');
+    }
 
     $('err').textContent = ''; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
     enviarPedido_(d, function (r) {
@@ -921,11 +957,11 @@
         if (dom) {
           $('okBizumImp').textContent = eur(r.total);
           $('okBizumNum').textContent = r.bizum || ENVIO.bizum;
-          $('okBizumCon').textContent = r.numero;
+          $('okBizumCon').textContent = d.nombre;
         }
         $('okNota').hidden = !C.enviarConfirmacionCliente;
         carro = []; guardar();
-        $('priv').checked = false; $('obs').value = '';
+        $('priv').checked = false; $('obs').value = ''; $('bizumHecho').checked = false;
         $('enviar').disabled = false; $('enviar').textContent = 'Enviar pedido';
         pila = ['inicio', 'ok']; mostrar('ok');
     }, function (e) {
