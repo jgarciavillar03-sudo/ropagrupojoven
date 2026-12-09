@@ -985,5 +985,402 @@
   $('otra').onclick = function () { pila = ['inicio']; mostrar('inicio'); };
   pintarBarra();
 </script>
+<!-- ===== Asistente de dudas (preguntas frecuentes, sin IA ni coste) =====
+     Se añade al final de la web, antes de </body>. Las respuestas salen de CONFIG (variable C),
+     así que precios, tallas, envío y tandas se actualizan solos al cambiar Code.gs. -->
+<style>
+  .asis-btn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:0 16px 0 12px;height:50px;background:var(--granate,#7b1426);color:#fff;font:600 15px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 8px 22px rgba(92,14,28,.35);outline:2px solid var(--dorado,#d2b27a);outline-offset:-2px;cursor:pointer;transition:bottom .25s,transform .15s}
+  .asis-btn:active{transform:scale(.96)}
+  .asis-btn svg{width:24px;height:24px;color:var(--dorado,#d2b27a)}
+  .asis-btn.sube{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .asis-btn[hidden]{display:none!important}
+  .asis{position:fixed;inset:auto 0 0 0;z-index:70;display:flex;flex-direction:column;height:min(78vh,640px);max-width:480px;margin:0 auto;background:var(--fondo,#f7f2ea);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(42,26,29,.3);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tinta,#2a1a1d);transform:translateY(105%);transition:transform .28s ease;visibility:hidden}
+  .asis.abierto{transform:none;visibility:visible}
+  @media (min-width:640px){.asis{right:20px;left:auto;bottom:20px;width:400px;border-radius:20px}}
+  .asis-velo{position:fixed;inset:0;z-index:69;background:rgba(42,26,29,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+  .asis-velo.abierto{opacity:1;pointer-events:auto}
+  .asis-cab{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;background:var(--granate-osc,#5c0e1c);color:#fff;border-radius:20px 20px 0 0}
+  .asis-cab .t{flex:1;min-width:0}
+  .asis-cab b{display:block;font-family:var(--serif,Georgia,serif);font-size:19px;letter-spacing:.05em;color:var(--dorado,#d2b27a);font-weight:600}
+  .asis-cab small{font-size:12.5px;opacity:.85}
+  .asis-cerrar{border:0;background:rgba(255,255,255,.12);color:#fff;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}
+  .asis-msgs{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .asis-m{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-line;word-wrap:break-word}
+  .asis-m.bot{align-self:flex-start;background:#fff;border:1px solid var(--borde,#e6dccd);border-bottom-left-radius:5px}
+  .asis-m.yo{align-self:flex-end;background:var(--granate,#7b1426);color:#fff;border-bottom-right-radius:5px}
+  .asis-m a{color:var(--granate,#7b1426);font-weight:600}
+  .asis-chips{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 4px}
+  .asis-chips button{border:1px solid var(--granate,#7b1426);background:#fff;color:var(--granate,#7b1426);border-radius:999px;padding:7px 12px;font:500 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+  .asis-chips .asis-a{border:1px solid var(--granate,#7b1426);background:var(--granate,#7b1426);color:#fff;border-radius:999px;padding:7px 12px;font-size:14px;line-height:1.2;text-decoration:none;font-weight:600}
+  .asis-chips button:active{background:var(--granate,#7b1426);color:#fff}
+  .asis-pie{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--borde,#e6dccd);background:#fff}
+  .asis-pie input{flex:1;min-width:0;border:1px solid var(--borde,#e6dccd);border-radius:999px;padding:0 15px;height:44px;font-size:16px;font-family:inherit;background:var(--fondo,#f7f2ea);color:inherit}
+  .asis-pie input:focus{outline:2px solid var(--dorado,#d2b27a);outline-offset:1px}
+  .asis-pie button{border:0;border-radius:50%;width:44px;height:44px;background:var(--granate,#7b1426);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .asis-pie svg{width:20px;height:20px}
+</style>
+<button type="button" class="asis-btn" id="asisBtn" aria-label="Abrir el asistente de dudas">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.3"/><path d="M12 16.6h.01"/></svg>
+  <span>¿Dudas?</span>
+</button>
+<div class="asis-velo" id="asisVelo"></div>
+<section class="asis" id="asis" role="dialog" aria-modal="true" aria-label="Asistente de dudas" aria-hidden="true">
+  <div class="asis-cab">
+    <div class="t"><b>Asistente</b><small>Resuelve tus dudas sobre la ropa y los pedidos</small></div>
+    <button type="button" class="asis-cerrar" id="asisCerrar" aria-label="Cerrar">×</button>
+  </div>
+  <div class="asis-msgs" id="asisMsgs" aria-live="polite"></div>
+  <form class="asis-pie" id="asisForm" autocomplete="off">
+    <input id="asisTxt" type="text" placeholder="Escribe tu duda…" aria-label="Escribe tu duda" enterkeyhint="send">
+    <button type="submit" aria-label="Preguntar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+</section>
+<script>
+(function () {
+  var CFG = (typeof C !== 'undefined' && C) || {};
+  var MOD = CFG.modelos || [], ENV = CFG.envio || {}, MAIL = CFG.emailContacto || '';
+  var $a = function (id) { return document.getElementById(id); };
+  function eur(n) { return (Math.round(n * 100) / 100).toString().replace('.', ',') + ' €'; }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ/ ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function lista(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
+  function contacto() { return MAIL ? 'escríbenos a ' + MAIL : 'pregúntanos en la Casa Hermandad'; }
+  function minus(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  var envioOn = ENV.activo !== false && ENV.precio != null;
+
+  // Prenda nombrada en la pregunta (por nombre, o "con/sin capucha", "blanca", "azul"...)
+  var ALIAS = {'Camelauco': ['camelauco', 'con capucha', 'capucha', 'marino'], 'Butaca': ['butaca', 'sin capucha', 'crudo', 'cruda'],
+               'Fuente de Salud': ['fuente', 'blanca', 'oversize'], 'Salud del Barrio Mío': ['barrio', 'azul claro', 'regular']};
+  function prendaDe(q) {
+    for (var i = 0; i < MOD.length; i++) {
+      var al = ALIAS[MOD[i].nombre] || [norm(MOD[i].nombre)];
+      for (var j = 0; j < al.length; j++) if ((' ' + q + ' ').indexOf(' ' + al[j]) !== -1) return MOD[i];
+    }
+    return null;
+  }
+  function deCat(q) {
+    if (/sudadera/.test(q)) return 'Sudaderas';
+    if (/camiseta/.test(q)) return 'Camisetas';
+    return null;
+  }
+  function filtra(q) {
+    var p = prendaDe(q); if (p) return [p];
+    var c = deCat(q); if (c) return MOD.filter(function (m) { return m.categoria === c; });
+    return MOD;
+  }
+  function tandaAhora() {
+    var T = CFG.tandas || [], ahora = Date.now();
+    for (var i = 0; i < T.length; i++) if (ahora < new Date(T[i].fin).getTime()) return {n: i + 1, t: T[i], ultima: i === T.length - 1};
+    return null;
+  }
+
+  // ---- Respuestas. Cada una: palabras clave (sin tildes) y el texto ----
+  var R = [
+    {id: 'precio', chip: 'Precios', k: ['precio', 'precios', 'cuesta', 'cuestan', 'vale', 'valen', 'cuanto es', 'cuanto son', 'euros', 'coste', 'barata'],
+     r: function (q) {
+       var l = filtra(q).map(function (m) {
+         return '• ' + m.nombre + ' (' + minus(m.descripcion) + '): ' + eur(m.precio) + (m.precioNinos != null ? ' adulto, ' + eur(m.precioNinos) + ' niño' : '');
+       });
+       return 'Estos son los precios:\n' + l.join('\n') + (envioOn ? '\n\nSi lo pides a domicilio se suman ' + eur(ENV.precio) + ' de envío por pedido.' : '');
+     }},
+    {id: 'tallas', chip: 'Tallas', k: ['talla', 'tallas', 'tallaje', 'medida', 'medidas', 'queda grande', 'queda pequeña', 'queda pequena', 'xs', 'xl', 'xxl', '3xl', '4xl', 'que talla', 'grande', 'pequeña', 'pequena', 'ancha', 'holgada'],
+     r: function (q) {
+       var l = filtra(q).map(function (m) {
+         var s = '• ' + m.nombre + ': ' + lista(m.tallas || []);
+         if (m.tallasNinos) s += '. Niños: ' + lista(m.tallasNinos);
+         if (m.notaTallas) s += '\n  ' + m.notaTallas;
+         return s;
+       });
+       return 'Tallas disponibles:\n' + l.join('\n') + '\n\nSi dudas entre dos tallas, ' + contacto() + ' y te ayudamos.';
+     }},
+    {id: 'ninos', w: 3, k: ['niño', 'nino', 'niños', 'ninos', 'niña', 'nina', 'infantil', 'crio', 'peque', 'hijo', 'hija', 'bebe', 'años'],
+     r: function () {
+       var n = MOD.filter(function (m) { return m.tallasNinos; });
+       if (!n.length) return 'Ahora mismo no tenemos tallas de niño.';
+       return 'Tenemos tallas de niño en las camisetas:\n' + n.map(function (m) {
+         return '• ' + m.nombre + ': ' + lista(m.tallasNinos) + (m.precioNinos != null ? ' (' + eur(m.precioNinos) + ')' : '');
+       }).join('\n') + '\n\nLas sudaderas son solo en tallas de adulto (desde la XS).';
+     }},
+    {id: 'prendas', k: ['modelo', 'modelos', 'colores', 'color', 'que hay', 'que teneis', 'que vendeis', 'diferencia', 'capucha', 'prendas', 'ropa', 'catalogo'],
+     r: function (q) {
+       return 'Tenemos estas prendas:\n' + filtra(q).map(function (m) {
+         return '• ' + m.nombre + ' · ' + m.categoria.replace(/s$/, '').toLowerCase() + ' ' + minus(m.descripcion) + ', ' + minus((m.colores || []).join(' / ')) + ', ' + eur(m.precio);
+       }).join('\n') + '\n\nToca cada prenda en la web para verla por delante y por detrás.';
+     }},
+    {id: 'pedir', chip: 'Cómo pedir', k: ['como pido', 'como pedir', 'como hago', 'hacer pedido', 'hacer un pedido', 'reservar', 'reserva', 'comprar', 'compro', 'encargar', 'apuntar', 'pasos', 'cesta', 'carrito', 'varias', 'varios', 'mas de una', 'dos prendas'],
+     r: function () {
+       return '¡Es muy fácil!\n1. Elige Sudaderas o Camisetas y toca la prenda.\n2. Elige talla y cantidad y añádela a la cesta (puedes meter varias prendas en el mismo pedido).\n3. Abre la cesta, elige ' +
+         (envioOn ? 'recogida o envío a domicilio, ' : '') + 'rellena tus datos y pulsa «Enviar pedido».\n\nTe llegará un correo con tu número de pedido.';
+     }},
+    {id: 'pago', chip: 'Pago', k: ['pago', 'pagar', 'pagos', 'cobro', 'efectivo', 'tarjeta', 'bizum', 'transferencia', 'paypal', 'dinero', 'adelantado', 'concepto'],
+     r: function () {
+       var s = '• Si lo recoges en la Casa Hermandad: ' + minus(CFG.pago || 'pagas al recoger.');
+       if (envioOn) s += '\n• Si lo pides a domicilio: por Bizum, por adelantado, al ' + ENV.bizum + (ENV.concepto ? ' con el concepto «' + ENV.concepto + '»' : '') +
+         '. Haz el Bizum antes de enviar el pedido y marca la casilla «Ya he hecho el Bizum». Preparamos el pedido cuando nos llega el pago.';
+       return s + '\n\nDe momento no se puede pagar con tarjeta.';
+     }},
+    {id: 'recogida', chip: 'Recogida', k: ['recoger', 'recogida', 'recojo', 'donde', 'direccion', 'horario', 'hora', 'casa hermandad', 'martes', 'jueves', 'ir a por', 'sitio', 'lugar'],
+     r: function () {
+       return CFG.recogida || 'Te avisaremos de dónde y cuándo recogerlo.';
+     }},
+    {id: 'envio', chip: 'Envío a casa', k: ['envio', 'envios', 'enviar', 'envias', 'enviais', 'mandar', 'mandais', 'domicilio', 'a casa', 'mi casa', 'correos', 'fuera de sevilla', 'otra ciudad', 'madrid', 'barcelona', 'mensajeria', 'canarias', 'baleares', 'mallorca', 'ceuta', 'melilla', 'islas', 'peninsula', 'extranjero', 'portugal', 'tenerife', 'ibiza', 'menorca'],
+     r: function (q) {
+       if (envioOn && /canarias|baleares|mallorca|menorca|ibiza|tenerife|gran canaria|ceuta|melilla|islas|extranjero|portugal|francia/.test(q || ''))
+         return 'Lo siento, de momento solo enviamos a la península (no a Baleares, Canarias, Ceuta, Melilla ni fuera de España). Si alguien puede recogerlo por ti en Sevilla, la recogida en la Casa Hermandad es gratis.';
+       if (!envioOn) return 'Ahora mismo solo se puede recoger en la Casa Hermandad. ' + (CFG.recogida || '');
+       return 'Sí, lo enviamos a tu casa por ' + eur(ENV.precio) + ' por pedido, lleve las prendas que lleve.\n' + (ENV.zona || '') +
+         '\nSe paga por Bizum por adelantado (al ' + ENV.bizum + '). Elige «Envío a domicilio» en la cesta y pon tu dirección.';
+     }},
+    {id: 'plazo', chip: '¿Llega para Reyes?', k: ['reyes', 'cuando llega', 'cuando me llega', 'cuando estara', 'cuando esta', 'cuando lo tengo', 'cuando puedo', 'cuanto tarda', 'tardan', 'tarda', 'plazo', 'plazos', 'fecha', 'tanda', 'tandas', 'hasta cuando', 'ultimo dia', 'cierre', 'navidad', 'llegar', 'llegara', 'listo', 'lista'],
+     r: function () {
+       var a = tandaAhora(), s;
+       if (a && a.ultima) s = 'Si pides ahora, entras en la última tanda para Reyes: pide antes del ' + a.t.cierre + ' a las 23:59.';
+       else if (a) s = 'Si pides ahora, entras en la ' + a.n + 'ª tanda, que se cierra el ' + a.t.cierre + ' a las 23:59.';
+       else s = ((CFG.tandaDespues || {}).texto || 'Ya no llegamos para Reyes, pero seguimos aceptando pedidos.');
+       return s + '\n\nTodavía no sabemos el día exacto en que llega la ropa: te avisaremos por correo en cuanto esté lista' + (envioOn ? ' (o en cuanto salga hacia tu casa).' : '.');
+     }},
+    {id: 'cambio', chip: 'Cambiar o devolver', flujo: true, w: 2, k: ['cambiar', 'cambio', 'modificar', 'equivocado', 'equivoque', 'error', 'mal', 'anular', 'cancelar', 'borrar', 'quitar', 'devolver', 'devolucion', 'devoluciones', 'devuelvo', 'reembolso', 'no me queda', 'no me vale', 'añadir', 'anadir', 'otra talla'],
+     r: function () {
+       return 'Responde al correo de confirmación que te llegó, diciendo tu número de pedido y lo que quieres cambiar (talla, prenda, cancelarlo…), y lo corregimos.' + (MAIL ? '\nTambién puedes escribir a ' + MAIL + '.' : '');
+     }},
+    {id: 'correo', k: ['correo', 'email', 'mail', 'confirmacion', 'no me ha llegado', 'no me llega', 'no llega', 'spam', 'numero de pedido', 'se ha enviado', 'ha llegado'],
+     r: function () {
+       return 'Al enviar el pedido te sale en pantalla tu número de pedido y te llega un correo con el resumen. Si no lo ves, mira en «Spam» o «Promociones».\nSi tampoco está ahí, ' + contacto() + ' con tu nombre y te lo confirmamos.';
+     }},
+    {id: 'contacto', chip: 'Hablar con alguien', k: ['contacto', 'contactar', 'hablar', 'persona', 'telefono', 'llamar', 'whatsapp', 'instagram', 'escribir', 'ayuda', 'humano'],
+     r: function () {
+       return (MAIL ? 'Escríbenos a ' + MAIL + ' y te respondemos lo antes posible.' : 'Pregúntanos en la Casa Hermandad.') + '\nTambién puedes pasarte por la Casa Hermandad los martes y jueves de 19:00 a 21:00.';
+     }},
+    {id: 'hola', k: ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'gracias', 'muchas gracias', 'vale', 'ok', 'perfecto', 'genial'],
+     r: function (q) {
+       return /gracias|vale|ok|perfecto|genial/.test(q) ? '¡A ti! Si tienes otra duda, aquí estoy.' : '¡Hola! Pregúntame lo que quieras sobre la ropa o los pedidos.';
+     }}
+  ];
+
+  function buscar(texto) { var m = mejorDe(texto); return m ? m.x.r(m.q) : null; }
+  function mejorDe(texto) {
+    var q = norm(texto), mejor = null, top = 0;
+    if (!q) return null;
+    var pal = ' ' + q + ' ';
+    R.forEach(function (x) {
+      var p = 0;
+      x.k.forEach(function (k) {
+        if (k.indexOf(' ') !== -1 ? pal.indexOf(' ' + k + ' ') !== -1 || q.indexOf(k) !== -1 : pal.indexOf(' ' + k + ' ') !== -1 || (k.length > 4 && pal.indexOf(' ' + k) !== -1)) p += k.indexOf(' ') !== -1 ? 2 : 1;
+      });
+      p *= (x.w || 1);
+      if (x.id === 'hola' && q.split(' ').length > 3) p = Math.min(p, 0.5);
+      if (p > top) { top = p; mejor = x; }
+    });
+    // "¿Cuánto cuesta la Butaca?" o solo "Camelauco": si nombra una prenda y nada más, damos su ficha
+    if (!mejor && prendaDe(q)) mejor = R[3];
+    return mejor ? {x: mejor, q: q} : null;
+  }
+
+
+  var msgs = $a('asisMsgs');
+  function pinta(txt, quien) {
+    var d = document.createElement('div'); d.className = 'asis-m ' + quien;
+    if (quien === 'bot' && MAIL && txt.indexOf(MAIL) !== -1) {
+      var partes = txt.split(MAIL);
+      partes.forEach(function (p, i) {
+        d.appendChild(document.createTextNode(p));
+        if (i < partes.length - 1) { var a = document.createElement('a'); a.href = 'mailto:' + MAIL; a.textContent = MAIL; d.appendChild(a); }
+      });
+    } else d.textContent = txt;
+    msgs.appendChild(d); return d;
+  }
+  function chips() {
+    Array.prototype.forEach.call(msgs.querySelectorAll('.asis-chips'), function (v) { v.remove(); });
+    var w = document.createElement('div'); w.className = 'asis-chips';
+    R.forEach(function (x) {
+      if (!x.chip) return;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = x.chip;
+      b.onclick = function () { if (x.flujo) { pinta(x.chip, 'yo'); iniciarCambio(); } else pregunta(x.chip, x.r('')); };
+      w.appendChild(b);
+    });
+    msgs.appendChild(w);
+  }
+  function abajo() { msgs.scrollTop = msgs.scrollHeight; }
+  function pregunta(txt, resp) {
+    pinta(txt, 'yo');
+    if (F) { setTimeout(function () { textoFlujo(txt); abajo(); }, 200); abajo(); return; }
+    var m = resp ? null : mejorDe(txt);
+    if (m && m.x.flujo) { setTimeout(function () { iniciarCambio(); abajo(); }, 200); return; }
+    var r = resp || buscar(txt);
+    setTimeout(function () {
+      if (r) pinta(r, 'bot');
+      else pinta('Vaya, esa no la sé responder. Prueba con otras palabras o toca uno de los temas de abajo. Si no, ' + contacto() + ' y te contestamos nosotros.', 'bot');
+      chips(); abajo();
+    }, 250);
+    abajo();
+  }
+
+
+  // ===== Cambios y devoluciones: el asistente guía paso a paso y lo apunta en el Excel =====
+  var F = null;
+  function tallaTxt(t) { return String(t).indexOf('Niño/a ') === 0 ? String(t).replace('Niño/a ', '') + ' (niño/a)' : t; }
+  function tallasDe(m) { return (m.tallasNinos || []).map(function (t) { return 'Niño/a ' + t; }).concat(m.tallas || []); }
+  function opciones(lista) {
+    Array.prototype.forEach.call(msgs.querySelectorAll('.asis-chips'), function (v) { v.remove(); });
+    var w = document.createElement('div'); w.className = 'asis-chips';
+    lista.forEach(function (o) {
+      var b;
+      if (o.href) { b = document.createElement('a'); b.href = o.href; b.className = 'asis-a'; b.target = '_blank'; b.rel = 'noopener'; }
+      else { b = document.createElement('button'); b.type = 'button'; b.onclick = function () { pinta(o.t, 'yo'); w.remove(); setTimeout(function () { o.f(); abajo(); }, 200); abajo(); }; }
+      b.textContent = o.t; w.appendChild(b);
+    });
+    msgs.appendChild(w); abajo();
+  }
+  function cancelarOp() { return {t: 'Cancelar', f: function () { F = null; pinta('Vale, lo dejamos aquí. ¿Te ayudo con otra cosa?', 'bot'); chips(); }}; }
+  function correoOp() {
+    var cuerpo = '';
+    if (F) {
+      cuerpo = 'Hola, quiero ' + (F.quiere === 'devolucion' ? 'devolver' : 'cambiar de talla') + ' una prenda.\nPedido: ' + (F.pedido || '') + '\nEmail del pedido: ' + (F.email || '');
+      if (F.linea) cuerpo += '\nPrenda: ' + F.linea.prenda + ' talla ' + tallaTxt(F.linea.talla);
+      if (F.tallaNueva) cuerpo += '\nTalla nueva: ' + tallaTxt(F.tallaNueva);
+      if (F.cantidad) cuerpo += '\nCantidad: ' + F.cantidad;
+      if (F.comentario) cuerpo += '\nComentario: ' + F.comentario;
+    }
+    return {t: 'Escribir al equipo', href: 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Cambio/devolución ' + ((F && F.pedido) || '')) + '&body=' + encodeURIComponent(cuerpo)};
+  }
+  function servidor(d) {
+    if (typeof URL_PEDIDOS === 'undefined' || !window.fetch) return Promise.reject(new Error('sin servidor'));
+    return fetch(URL_PEDIDOS, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(d), redirect: 'follow'})
+      .then(function (r) { return r.json(); });
+  }
+  function iniciarCambio() {
+    F = {paso: 'pedido'};
+    pinta('Vamos a ello. Puedes cambiar una prenda por otra talla o devolverla (sin usar y con la etiqueta).\n\n¿Cuál es tu número de pedido? Viene en el correo de confirmación, por ejemplo SG-0123.', 'bot');
+    opciones([cancelarOp()]);
+  }
+  function textoFlujo(t) {
+    if (F.paso === 'pedido') {
+      var d = t.replace(/\D/g, '');
+      if (!d || d.length > 5) { pinta('No lo veo. Escribe el número tal cual viene en el correo, por ejemplo SG-0123.', 'bot'); return opciones([cancelarOp()]); }
+      F.pedido = 'SG-' + ('000' + Number(d)).slice(-4); F.paso = 'email';
+      pinta('¿Con qué email hiciste el pedido?', 'bot'); return opciones([cancelarOp()]);
+    }
+    if (F.paso === 'email') {
+      var e = t.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { pinta('Ese email no parece correcto. Escríbelo otra vez, por favor.', 'bot'); return opciones([cancelarOp()]); }
+      F.email = e; F.paso = 'buscando';
+      pinta('Un momento, busco tu pedido…', 'bot');
+      servidor({tipo: 'buscarPedido', pedido: F.pedido, email: F.email}).then(function (r) {
+        if (!F) return;
+        if (!r || !r.ok) {
+          F.paso = 'pedido';
+          pinta(((r && r.error) || 'No hemos encontrado ese pedido.') + '\n\nEscribe otra vez el número de pedido.', 'bot');
+          return opciones([cancelarOp(), correoOp()]);
+        }
+        F.entrega = r.entrega; F.lineas = r.lineas; F.nombre = r.nombre;
+        elegirLinea();
+      }).catch(function () {
+        if (!F) return;
+        F.manual = true;
+        pinta('No he podido consultar tu pedido ahora mismo, pero seguimos igualmente.', 'bot');
+        elegirModeloManual();
+      });
+      return;
+    }
+    if (F.paso === 'comentario') { F.comentario = t.slice(0, 400); return resumen(); }
+    pinta('Toca una de las opciones de abajo, o «Cancelar» si prefieres dejarlo.', 'bot');
+    opciones(F.ultimas || [cancelarOp()]);
+  }
+  function ofrece(lista) { F.ultimas = lista; opciones(lista); }
+  function elegirLinea() {
+    var L = F.lineas || [];
+    var hola = '¡Hola' + (F.nombre ? ' ' + F.nombre : '') + '! He encontrado tu pedido ' + F.pedido + '.';
+    if (L.length === 1) { pinta(hola, 'bot'); F.linea = L[0]; return elegirQue(); }
+    F.paso = 'linea';
+    pinta(hola + ' ¿Qué prenda quieres cambiar o devolver?', 'bot');
+    ofrece(L.map(function (l) { return {t: l.prenda + ' · ' + tallaTxt(l.talla) + (l.cantidad > 1 ? ' (' + l.cantidad + ')' : ''), f: function () { F.linea = l; elegirQue(); }}; }).concat([cancelarOp()]));
+  }
+  function elegirModeloManual() {
+    F.paso = 'modelo';
+    pinta('¿Qué prenda es?', 'bot');
+    ofrece(MOD.map(function (m) { return {t: m.nombre, f: function () {
+      F.paso = 'tallaActual';
+      pinta('¿Qué talla tienes?', 'bot');
+      ofrece(tallasDe(m).map(function (t) { return {t: tallaTxt(t), f: function () { F.linea = {prenda: m.nombre, talla: t, cantidad: 1}; elegirQue(); }}; }).concat([cancelarOp()]));
+    }}; }).concat([cancelarOp()]));
+  }
+  function elegirQue() {
+    F.paso = 'que';
+    pinta('¿Qué quieres hacer con la ' + F.linea.prenda + ' talla ' + tallaTxt(F.linea.talla) + '?', 'bot');
+    ofrece([{t: 'Cambiarla por otra talla', f: function () { F.quiere = 'cambio'; elegirTalla(); }},
+            {t: 'Devolverla', f: function () { F.quiere = 'devolucion'; F.tallaNueva = ''; elegirCantidad(); }}, cancelarOp()]);
+  }
+  function elegirTalla() {
+    F.paso = 'talla';
+    var m = MOD.filter(function (x) { return x.nombre === F.linea.prenda; })[0] || {};
+    pinta('¿Qué talla quieres?' + (m.notaTallas ? '\n(' + m.notaTallas + ')' : ''), 'bot');
+    ofrece(tallasDe(m).filter(function (t) { return t !== F.linea.talla; }).map(function (t) { return {t: tallaTxt(t), f: function () { F.tallaNueva = t; elegirCantidad(); }}; }).concat([cancelarOp()]));
+  }
+  function elegirCantidad() {
+    var n = F.linea.cantidad || 1;
+    if (n < 2) { F.cantidad = 1; return pedirComentario(); }
+    F.paso = 'cantidad';
+    pinta('Tienes ' + n + '. ¿Cuántas?', 'bot');
+    var o = []; for (var i = 1; i <= n; i++) (function (i) { o.push({t: String(i), f: function () { F.cantidad = i; pedirComentario(); }}); })(i);
+    ofrece(o.concat([cancelarOp()]));
+  }
+  function pedirComentario() {
+    F.paso = 'comentario';
+    pinta('¿Quieres contarnos algo más? Escríbelo abajo, o toca «Nada más».', 'bot');
+    ofrece([{t: 'Nada más', f: function () { F.comentario = ''; resumen(); }}, cancelarOp()]);
+  }
+  function resumen() {
+    F.paso = 'resumen';
+    pinta('Este es el resumen:\n• Pedido ' + F.pedido + '\n• ' + (F.quiere === 'cambio' ? 'Cambio de talla' : 'Devolución') + ': ' + F.cantidad + ' × ' + F.linea.prenda +
+      ' talla ' + tallaTxt(F.linea.talla) + (F.quiere === 'cambio' ? ' → ' + tallaTxt(F.tallaNueva) : '') + (F.comentario ? '\n• «' + F.comentario + '»' : '') + '\n\n¿Lo enviamos?', 'bot');
+    ofrece([{t: 'Enviar solicitud', f: enviarCambio}, {t: 'Empezar de nuevo', f: iniciarCambio}, cancelarOp()]);
+  }
+  function enviarCambio() {
+    F.paso = 'enviando';
+    pinta('Enviando…', 'bot');
+    servidor({tipo: 'cambio', pedido: F.pedido, email: F.email, prenda: F.linea.prenda, talla: F.linea.talla, quiere: F.quiere,
+              tallaNueva: F.tallaNueva, cantidad: F.cantidad, comentario: F.comentario || ''}).then(function (r) {
+      if (!F) return;
+      if (!r || !r.ok) { pinta(((r && r.error) || 'Algo ha fallado.') + '\nPuedes mandárnoslo por correo:', 'bot'); return ofrece([correoOp(), cancelarOp()]); }
+      F = null;
+      pinta('¡Listo! Tu solicitud está apuntada y te hemos mandado un correo con todo.\n\nQué tienes que hacer:\n' + r.pasos, 'bot');
+      chips();
+    }).catch(function () {
+      if (!F) return;
+      pinta('No he podido enviarla desde aquí. Toca «Escribir al equipo»: se abre tu correo con todo ya escrito, solo tienes que darle a enviar.' + (MAIL ? '\n(' + MAIL + ')' : ''), 'bot');
+      ofrece([correoOp(), {t: 'Terminar', f: function () { F = null; pinta('¿Te ayudo con otra cosa?', 'bot'); chips(); }}]);
+    });
+  }
+
+  var caja = $a('asis'), velo = $a('asisVelo'), btn = $a('asisBtn'), empezado = false;
+  function abrir() {
+    if (!empezado) {
+      empezado = true;
+      pinta('¡Hola! 👋 Soy el asistente del ' + (CFG.grupo || 'Grupo Joven') + '. Toca un tema o escribe tu pregunta.', 'bot');
+      chips();
+    }
+    caja.classList.add('abierto'); velo.classList.add('abierto'); caja.setAttribute('aria-hidden', 'false'); btn.hidden = true;
+    setTimeout(abajo, 50);
+  }
+  function cerrar() {
+    caja.classList.remove('abierto'); velo.classList.remove('abierto'); caja.setAttribute('aria-hidden', 'true'); btn.hidden = false;
+    $a('asisTxt').blur();
+  }
+  btn.onclick = abrir; velo.onclick = cerrar; $a('asisCerrar').onclick = cerrar;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && caja.classList.contains('abierto')) cerrar(); });
+  $a('asisForm').onsubmit = function (e) {
+    e.preventDefault();
+    var t = $a('asisTxt').value.trim(); if (!t) return;
+    $a('asisTxt').value = ''; pregunta(t);
+  };
+  // El botón sube cuando aparece la barra de la cesta, para no taparla
+  var barra = document.getElementById('barraCarro');
+  function coloca() { btn.classList.toggle('sube', !!(barra && !barra.hidden)); }
+  if (barra && window.MutationObserver) new MutationObserver(coloca).observe(barra, {attributes: true, attributeFilter: ['hidden']});
+  coloca();
+  window.__asistentePregunta = buscar; // para pruebas
+})();
+</script>
+<!-- ===== Fin del asistente ===== -->
+
 </body>
 </html>
