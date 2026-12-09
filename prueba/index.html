@@ -331,7 +331,7 @@
           </div>
         </div>
         <div class="linea-envio" id="lineaEnvio" hidden><span>Envío a domicilio</span><span id="envioImp"></span></div>
-        <div class="total"><span>Total</span><span id="total">—</span></div>
+        <div class="total"><span id="totalTit">Total</span><span id="total">—</span></div>
         <p class="pago" id="pagoTxt"></p>
       </div>
 
@@ -559,7 +559,7 @@
     var ver = n > 0 && C.pedidosAbiertos && vista !== 'carrito' && vista !== 'ok';
     $('barraCarro').hidden = !ver;
     document.body.classList.toggle('con-carro', ver);
-    $('barraTxt').textContent = n + (n === 1 ? ' prenda' : ' prendas') + ' · ' + eur(totalCarro());
+    $('barraTxt').textContent = n + (n === 1 ? ' prenda' : ' prendas') + ' · ' + eur(totalCarro() + (n ? envioActual() : 0)) + (n && envioActual() ? ' con envío' : '');
   }
   function irCarrito() { if (vista !== 'carrito') ir('carrito'); }
   $('carroTop').onclick = irCarrito;
@@ -616,8 +616,10 @@
     $('dirBloque').hidden = !dom;
     $('lineaEnvio').hidden = !dom;
     if (dom) $('envioImp').textContent = eur(ENVIO.precio);
+    $('totalTit').textContent = dom ? 'Total con envío' : 'Total';
     $('pagoTxt').textContent = dom ? 'Pago: ' + ENVIO.pago : (entrega() ? 'Pago: ' + C.pago : '');
     if (carro.length) $('total').textContent = eur(totalCarro() + envioActual());
+    pintarBarra();
     pintarPago();
   }
   function pintarPago() {
