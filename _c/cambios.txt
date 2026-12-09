@@ -1,0 +1,154 @@
+// ---------------------------------------------------------------
+// CAMBIOS Y DEVOLUCIONES (desde el asistente "¿Dudas?" de la web)
+// El cliente da su nº de pedido + email, elige la prenda y si quiere
+// otra talla o devolverla. La solicitud se apunta en la pestaña "Cambios"
+// y le llega un correo con los pasos. El equipo recibe un aviso.
+// ---------------------------------------------------------------
+const HOJA_CAMBIOS = 'Cambios';
+const CAB_CAMBIOS = ['Fecha', 'Nº pedido', 'Nombre y apellidos', 'Email', 'Móvil', 'Entrega', 'Ya entregado',
+                     'Qué quiere', 'Prenda', 'Talla que tiene', 'Talla nueva', 'Cantidad', 'Comentario',
+                     'Estado', 'Notas del equipo'];
+const ESTADOS_CAMBIO = ['Pendiente', 'Prenda recibida', 'Hecho', 'Rechazado'];
+const DEVOLUCION_DIAS = 14;
+
+/** Busca las filas de un pedido (Pedidos, Históricos y DOMICILIO) que coincidan con el email. */
+function filasPedido_(numero, email) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const res = [];
+  [HOJA_PEDIDOS, HOJA_HISTORICOS, HOJA_DOMICILIO].forEach(function (nombre) {
+    const sh = ss.getSheetByName(nombre);
+    if (!sh || sh.getLastRow() < 2) return;
+    const datos = sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(sh.getLastColumn(), 17)).getValues();
+    datos.forEach(function (f) {
+      if (String(f[COL.pedido - 1]).trim().toUpperCase() !== numero) return;
+      if (String(f[COL.email - 1]).replace(/^'/, '').trim().toLowerCase() !== email) return;
+      res.push({ hoja: nombre, nombre: String(f[COL.nombre - 1]).replace(/^'/, ''), movil: String(f[COL.movil - 1]).replace(/^'/, ''),
+                 prenda: String(f[COL.prenda - 1]), color: String(f[COL.color - 1]), talla: String(f[COL.talla - 1]),
+                 cantidad: Number(f[COL.cantidad - 1]) || 1,
+                 entregado: nombre === HOJA_HISTORICOS || esSi_(f[COL.entregado - 1]) });
+    });
+  });
+  return res;
+}
+
+function numeroPedido_(v) {
+  const d = String(v || '').toUpperCase().replace(/[^0-9]/g, '');
+  return d ? 'SG-' + ('000' + Number(d)).slice(-4) : '';
+}
+
+/** tipo "buscarPedido": devuelve las prendas del pedido si el nº y el email coinciden. */
+function buscarPedidoCambio(datos) {
+  const numero = numeroPedido_(datos.pedido);
+  const email = limpiar_(datos.email, 120).toLowerCase();
+  if (!numero || !email) throw new Error('Escribe tu número de pedido y tu email.');
+  const filas = filasPedido_(numero, email);
+  if (!filas.length) throw new Error('No encontramos el pedido ' + numero + ' con ese email. Revisa el número (viene en el correo de confirmación) y el email con el que pediste.');
+  return { ok: true, pedido: numero, nombre: filas[0].nombre.split(' ')[0],
+           entrega: filas[0].hoja === HOJA_DOMICILIO ? 'domicilio' : 'recogida',
+           lineas: filas.map(function (f) { return { prenda: f.prenda, color: f.color, talla: f.talla, cantidad: f.cantidad, entregado: f.entregado }; }) };
+}
+
+/** tipo "cambio": apunta la solicitud en la pestaña Cambios y manda los correos. */
+function procesarCambio(datos) {
+  const numero = numeroPedido_(datos.pedido);
+  const email = limpiar_(datos.email, 120).toLowerCase();
+  const filas = filasPedido_(numero, email);
+  if (!filas.length) throw new Error('No encontramos el pedido ' + numero + ' con ese email.');
+  const linea = filas.filter(function (f) { return f.prenda === datos.prenda && f.talla === datos.talla; })[0];
+  if (!linea) throw new Error('Esa prenda no está en tu pedido.');
+  const quiere = datos.quiere === 'devolucion' ? 'devolucion' : 'cambio';
+  let tallaNueva = '';
+  if (quiere === 'cambio') {
+    const modelo = CONFIG.modelos.filter(function (m) { return m.nombre === linea.prenda; })[0];
+    tallaNueva = String(datos.tallaNueva || '');
+    if (!modelo || tallasDe_(modelo).indexOf(tallaNueva) === -1 || tallaNueva === linea.talla) throw new Error('Elige la nueva talla.');
+  }
+  const cantidad = Math.max(1, Math.min(linea.cantidad, parseInt(datos.cantidad, 10) || 1));
+  const comentario = limpiar_(datos.comentario, 400);
+  const domicilio = linea.hoja === HOJA_DOMICILIO;
+
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(30000); } catch (e) { throw new Error('Ahora mismo hay mucho jaleo. Inténtalo en unos segundos.'); }
+  try {
+    const sh = hojaCambios_();
+    sh.appendRow([new Date(), numero, seguro_(linea.nombre), seguro_(email), "'" + linea.movil, domicilio ? 'Domicilio' : 'Recogida',
+                  linea.entregado ? 'Sí' : 'No', quiere === 'cambio' ? 'Cambio de talla' : 'Devolución', linea.prenda,
+                  linea.talla, tallaNueva, cantidad, seguro_(comentario), 'Pendiente', '']);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+
+  const s = { numero: numero, nombre: linea.nombre, email: email, prenda: linea.prenda, talla: linea.talla, tallaNueva: tallaNueva,
+              cantidad: cantidad, quiere: quiere, domicilio: domicilio, entregado: linea.entregado, comentario: comentario };
+  const pasos = pasosCambio_(s);
+  correosCambio_(s, pasos);
+  return { ok: true, pedido: numero, pasos: pasos };
+}
+
+/** Qué tiene que hacer el cliente (se muestra en el chat y va en el correo). */
+function pasosCambio_(s) {
+  const prenda = s.prenda + ' talla ' + tallaTxt_(s.talla);
+  if (!s.entregado) {
+    return s.quiere === 'cambio'
+      ? 'Como todavía no te lo hemos entregado, cambiamos la talla en tu pedido (' + prenda + ' → ' + tallaTxt_(s.tallaNueva) + '). Si tu tanda ya se ha encargado al fabricante, te avisamos de cómo lo hacemos.'
+      : 'Como todavía no te lo hemos entregado, quitamos esa prenda de tu pedido.' + (s.domicilio ? ' Te devolvemos por Bizum lo que ya hubieras pagado de ella.' : '') + ' Si tu tanda ya se ha encargado al fabricante, te avisamos.';
+  }
+  const como = s.domicilio
+    ? 'Envíala sin usar y con la etiqueta a: Casa Hermandad de San Gonzalo, Avda. de Coria nº 13, 41010 Sevilla. Mete dentro un papel con tu nº de pedido (' + s.numero + '). El envío de vuelta corre de tu cuenta.'
+    : 'Tráela sin usar y con la etiqueta a la Casa Hermandad (Avda. de Coria nº 13), martes o jueves de 19:00 a 21:00, y di tu nº de pedido (' + s.numero + ').';
+  if (s.quiere === 'cambio') {
+    return como + ' Te damos la ' + tallaTxt_(s.tallaNueva) + ' si la tenemos; si no, te avisamos cuando llegue.' +
+      (s.domicilio ? ' Para mandártela de nuevo a casa, el envío son ' + CONFIG.envio.precio + ' € por Bizum.' : '');
+  }
+  return 'Tienes ' + DEVOLUCION_DIAS + ' días desde que la recibiste. ' + como +
+    ' Cuando la recibamos y veamos que está bien, te devolvemos el dinero' + (s.domicilio ? ' por Bizum.' : ' en efectivo en la Casa Hermandad.');
+}
+
+function correosCambio_(s, pasos) {
+  const que = s.quiere === 'cambio' ? 'Cambio de talla' : 'Devolución';
+  const filas = [['Nº de pedido', '<b>' + esc_(s.numero) + '</b>'], ['Solicitud', que],
+                 ['Prenda', s.cantidad + ' × ' + esc_(s.prenda) + ' · talla ' + esc_(tallaTxt_(s.talla))]];
+  if (s.tallaNueva) filas.push(['Talla nueva', esc_(tallaTxt_(s.tallaNueva))]);
+  if (s.comentario) filas.push(['Comentario', esc_(s.comentario)]);
+  try {
+    MailApp.sendEmail({
+      to: s.email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined,
+      subject: 'Hemos recibido tu solicitud (' + que.toLowerCase() + ') · ' + s.numero,
+      htmlBody: plantillaEmail_('Solicitud recibida',
+        '<p>Hola ' + esc_(s.nombre.split(' ')[0]) + ', ya tenemos apuntada tu solicitud:</p>' + tablaEmail_(filas) +
+        '<p style="margin-top:16px"><b>Qué tienes que hacer:</b><br>' + esc_(pasos) + '</p>' +
+        '<p>Si tienes cualquier duda, responde a este correo.</p>', true)
+    });
+  } catch (e) { console.error('Correo de cambio al cliente: ' + e); }
+  if (CONFIG.emailAvisosEquipo) {
+    try {
+      MailApp.sendEmail({
+        to: CONFIG.emailAvisosEquipo, name: CONFIG.remitente, replyTo: s.email,
+        subject: 'Nueva solicitud: ' + que + ' · ' + s.numero,
+        htmlBody: plantillaEmail_(que, tablaEmail_(filas.concat([['Cliente', esc_(s.nombre) + ' · ' + esc_(s.email)],
+          ['¿Ya entregado?', s.entregado ? 'Sí' : 'No'], ['Entrega', s.domicilio ? 'Domicilio' : 'Recogida']])) +
+          '<p>Está apuntada en la pestaña «Cambios» del Excel.</p>', false)
+      });
+    } catch (e) { console.error('Correo de cambio al equipo: ' + e); }
+  }
+}
+
+function hojaCambios_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(HOJA_CAMBIOS);
+  if (sh) return sh;
+  sh = ss.insertSheet(HOJA_CAMBIOS, ss.getSheets().length);
+  sh.appendRow(CAB_CAMBIOS);
+  sh.getRange(1, 1, 1, CAB_CAMBIOS.length).setFontWeight('bold').setBackground('#5c0e1c').setFontColor('#ffffff');
+  sh.setFrozenRows(1);
+  sh.getRange('A2:A').setNumberFormat('dd/MM/yyyy HH:mm');
+  const regla = SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS_CAMBIO, true).build();
+  sh.getRange(2, CAB_CAMBIOS.indexOf('Estado') + 1, 999, 1).setDataValidation(regla);
+  sh.setColumnWidths(1, CAB_CAMBIOS.length, 130);
+  return sh;
+}
+
+/** Ejecutar UNA vez desde el editor: crea la pestaña "Cambios". */
+function prepararCambios() {
+  const sh = hojaCambios_();
+  console.log('Pestaña "' + sh.getName() + '" lista.');
+}
