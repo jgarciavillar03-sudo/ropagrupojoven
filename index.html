@@ -107,6 +107,31 @@
   .cant output{min-width:28px;text-align:center;font-size:20px;font-weight:700}
   .total{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;font-weight:700;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--borde)}
   .pago{font-size:13px;color:var(--suave);margin:2px 0 0}
+  .entrega{display:grid;gap:10px;margin-top:6px}
+  .entrega input{position:absolute;opacity:0;pointer-events:none}
+  .entrega label{margin:0;display:flex;gap:12px;align-items:flex-start;border:1px solid var(--borde);border-radius:12px;padding:13px 14px;background:#fff;cursor:pointer;font-weight:400}
+  .entrega label b{display:block;font-size:16px;color:var(--tinta)}
+  .entrega label small{display:block;font-size:13.5px;color:var(--suave);line-height:1.35;margin-top:2px}
+  .entrega .bola{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--borde);margin-top:1px;position:relative}
+  .entrega input:checked + label{border-color:var(--granate);box-shadow:0 0 0 2px var(--granate);background:#fbf5f6}
+  .entrega input:checked + label .bola{border-color:var(--granate)}
+  .entrega input:checked + label .bola::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--granate)}
+  .entrega input:focus-visible + label{outline:2px solid var(--dorado);outline-offset:2px}
+  .entrega .precio-envio{margin-left:auto;font-weight:700;color:var(--granate);white-space:nowrap}
+  .linea-envio{display:flex;justify-content:space-between;font-size:15px;margin:14px 0 0;color:var(--tinta)}
+  .linea-envio + .total{margin-top:6px}
+  .fila2{display:grid;grid-template-columns:110px 1fr;gap:10px}
+  .fila2 label{margin-top:14px}
+  .prov{font-size:14px;color:var(--suave);margin:6px 0 0;min-height:1.2em}
+  .prov.mal{color:#b3261e;font-weight:600}
+  .bizum{background:var(--granate-osc);color:#fff;border-radius:16px;padding:18px 16px;margin:14px 0;text-align:center}
+  .bizum .t{color:var(--dorado);font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+  .bizum .imp{font-family:var(--serif);font-size:40px;line-height:1.1;margin:6px 0 4px}
+  .bizum .nro{font-size:22px;font-weight:700;letter-spacing:.04em}
+  .bizum .con{margin-top:6px;font-size:16px}
+  .bizum .con b{background:#fff;color:var(--granate-osc);border-radius:6px;padding:1px 8px}
+  .bizum p{margin:10px 0 0;font-size:14px;opacity:.92}
+  .copiar{margin-top:12px;background:transparent;border:1px solid var(--dorado);color:#fff;border-radius:999px;min-height:40px;padding:0 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
   .rgpd{font-size:12.5px;color:var(--suave);background:var(--fondo);border-radius:10px;margin:16px 0 12px}
   .rgpd summary{padding:12px 14px;font-weight:600;color:var(--tinta);cursor:pointer;font-size:13.5px}
   .rgpd dl{margin:0;padding:0 14px 12px}
@@ -232,8 +257,9 @@
   <div class="wrap"><div class="cats" id="cats"></div></div>
   <section class="info">
     <div class="wrap">
-      <h4>Recogida y pago</h4>
+      <h4 id="infoTit">Recogida y pago</h4>
       <p id="recogidaTxt"></p>
+      <p id="domicilioTxt" style="margin-top:8px" hidden></p>
       <p id="fecha" style="margin-top:8px" hidden></p>
       <p id="cerrado" style="margin-top:10px;color:var(--dorado)" hidden>Los pedidos están cerrados por ahora. ¡Gracias!</p>
     </div>
@@ -293,8 +319,32 @@
       <div class="bloque">
         <div id="lineas"></div>
         <button type="button" class="mas-prendas" id="seguir">+ Añadir otra prenda</button>
-        <div class="total"><span>Total</span><span id="total">—</span></div>
+        <div id="entregaBloque" hidden>
+          <div class="subt" style="margin-top:18px">¿Cómo quieres recibirlo?</div>
+          <div class="entrega" id="entrega">
+            <input type="radio" name="entrega" id="entRecoger" value="recogida">
+            <label for="entRecoger"><span class="bola"></span><span><b>Recoger en la Casa Hermandad</b><small id="entRecogerTxt"></small></span><span class="precio-envio">Gratis</span></label>
+            <input type="radio" name="entrega" id="entCasa" value="domicilio">
+            <label for="entCasa"><span class="bola"></span><span><b>Envío a domicilio</b><small id="entCasaTxt"></small></span><span class="precio-envio" id="entCasaPrecio"></span></label>
+          </div>
+        </div>
+        <div class="linea-envio" id="lineaEnvio" hidden><span>Envío a domicilio</span><span id="envioImp"></span></div>
+        <div class="total"><span id="totalTit">Total</span><span id="total">—</span></div>
         <p class="pago" id="pagoTxt"></p>
+      </div>
+
+      <div class="bloque" id="dirBloque" hidden>
+        <h3>Dirección de envío</h3>
+        <p class="nota" style="margin:0" id="dirZona"></p>
+        <label for="direccion">Calle, número, piso y puerta</label>
+        <input type="text" id="direccion" autocomplete="street-address" maxlength="150">
+        <div class="fila2">
+          <div><label for="cp">Código postal</label>
+          <input type="text" id="cp" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="41010"></div>
+          <div><label for="localidad">Localidad</label>
+          <input type="text" id="localidad" autocomplete="address-level2" maxlength="80" autocapitalize="words"></div>
+        </div>
+        <p class="prov" id="prov"></p>
       </div>
 
       <div class="bloque">
@@ -317,6 +367,20 @@
         <label class="check"><input type="checkbox" id="priv"> <span>He leído y acepto la Ley de Protección de datos.</span></label>
       </div>
 
+      <div class="bloque" id="pagoBloque" hidden>
+        <h3>Paga ahora por Bizum</h3>
+        <p class="nota" style="margin:0">Los pedidos a domicilio se pagan antes de enviarlos. Haz el Bizum y después pulsa "Enviar pedido".</p>
+        <div class="bizum">
+          <div class="t">Bizum de</div>
+          <div class="imp" id="pbImp"></div>
+          <div class="nro" id="pbNum"></div>
+          <div class="con">Concepto: <b id="pbCon"></b></div>
+          <button type="button" class="copiar" id="pbCopiar">Copiar número de Bizum</button>
+          <p>Tu pedido no entra en la fabricación hasta que comprobemos que nos ha llegado el Bizum.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="bizumHecho"> <span id="bizumHechoTxt">Ya he hecho el Bizum.</span></label>
+      </div>
+
       <div class="pie-form">
         <p class="aviso-tanda" id="carroTanda" hidden></p>
         <div class="err" id="err" role="alert"></div>
@@ -334,12 +398,21 @@
     <div>Tu número de pedido es</div>
     <div class="num" id="okNum"></div>
     <p class="aviso-tanda" id="okTanda" hidden></p>
+    <div class="bizum" id="okBizum" hidden>
+      <div class="t">Bizum pendiente de comprobar</div>
+      <div class="imp" id="okBizumImp"></div>
+      <div>al número</div>
+      <div class="nro" id="okBizumNum"></div>
+      <div class="con">Concepto: <b id="okBizumCon"></b></div>
+      <button type="button" class="copiar" id="okCopiar">Copiar número de Bizum</button>
+      <p>Comprobamos que nos ha llegado tu Bizum y entonces tu pedido entra en la fabricación. Si aún no lo has hecho, hazlo ahora con ese concepto.</p>
+    </div>
     <div class="bloque">
       <p><b>Prendas:</b></p>
       <ul id="okDet"></ul>
       <p><b>Total:</b> <span id="okTotal"></span></p>
       <p><b>Pago:</b> <span id="okPago"></span></p>
-      <p><b>Recogida:</b> <span id="okRecogida"></span></p>
+      <p><b id="okRecogidaT">Recogida:</b> <span id="okRecogida"></span></p>
     </div>
     <p class="nota" id="okNota">Te hemos enviado un email con el resumen. Si no lo ves, revisa la carpeta de spam.</p>
     <p class="nota contacto" id="okAyuda" hidden></p>
@@ -373,7 +446,7 @@
       })
       .catch(function () { if (hecho) return; hecho = true; clearTimeout(t); var x = new Error(''); x.dudoso = true; ko(x); });
   }
-  var C = {"hermandad": "Hermandad de San Gonzalo", "grupo": "Grupo Joven San Gonzalo", "titulo": "Nuestra ropa", "subtitulo": "Reserva tu prenda y te avisamos cuando puedas recogerla.", "categorias": [{"nombre": "Sudaderas", "destacado": true}, {"nombre": "Camisetas", "destacado": false}], "modelos": [{"categoria": "Sudaderas", "nombre": "Camelauco", "descripcion": "Con capucha", "colores": ["Azul marino"], "precio": 25, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], "foto": ""}, {"categoria": "Sudaderas", "nombre": "Butaca", "descripcion": "Sin capucha", "colores": ["Crudo"], "precio": 20, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL"], "foto": ""}, {"categoria": "Camisetas", "nombre": "Fuente de Salud", "descripcion": "Oversize", "colores": ["Blanca"], "precio": 15, "precioNinos": 12, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL/2"], "notaTallas": "Tallas oversize: se recomienda pedir una talla menos los adultos.", "foto": ""}, {"categoria": "Camisetas", "nombre": "Salud del Barrio Mío", "descripcion": "Regular fit", "colores": ["Azul claro"], "precio": 12, "precioNinos": 10, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL 2/3"], "notaTallas": "Tallas regular fit: se recomienda pedir una talla más.", "foto": ""}], "notaTallas": "", "maxUnidadesPorLinea": 10, "pago": "En efectivo, en mano, al recoger el pedido.", "recogida": "Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.", "fechaLimite": "", "pedidosAbiertos": true, "enviarConfirmacionCliente": true, "avisoEquipoCadaPedido": false, "emailContacto": "grupo.joven@hermandaddesangonzalo.es", "remitente": "Grupo Joven San Gonzalo", "tandas": [{"fin": "2026-12-07T00:00:00+01:00", "cierre": "domingo 6 de diciembre", "franja": "1ª tanda", "frase": "Tu pedido entra en la 1ª tanda (se cierra el domingo 6 de diciembre)."}, {"fin": "2026-12-14T00:00:00+01:00", "cierre": "domingo 13 de diciembre", "franja": "Última tanda para Reyes", "frase": "Tu pedido entra en la 2ª tanda, la última para Reyes (se cierra el domingo 13 de diciembre)."}], "tandaDespues": {"franja": "Pedidos después de Reyes", "texto": "Los pedidos de ahora ya no llegan para Reyes: los preparamos en la siguiente tanda y te avisamos cuando estén.", "frase": "Tu pedido entra en la tanda de después de Reyes: ya no llega para el día de Reyes."}, "confirmacionIntro": "¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:", "confirmacionCierre": "Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. Gracias por apoyar al Grupo Joven de San Gonzalo.", "asuntoAviso": "Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo", "mensajeAviso": "Hola {nombre}, ¡tu pedido ya está listo! {prendas}. Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!", "privacidad": [["Responsable del tratamiento", "Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es"], ["Finalidad", "Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos."], ["Legitimación del tratamiento", "El tratamiento de datos está basado en consentimiento del propio interesado."], ["Conservación", "Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación."], ["Destinatarios de cesiones", "Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia."], ["Derechos de los interesados", "Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es)."]]};
+  var C = {"hermandad": "Hermandad de San Gonzalo", "grupo": "Grupo Joven San Gonzalo", "titulo": "Nuestra ropa", "subtitulo": "Reserva tu prenda y te avisamos cuando puedas recogerla.", "categorias": [{"nombre": "Sudaderas", "destacado": true}, {"nombre": "Camisetas", "destacado": false}], "modelos": [{"categoria": "Sudaderas", "nombre": "Camelauco", "descripcion": "Con capucha", "colores": ["Azul marino"], "precio": 25, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], "foto": ""}, {"categoria": "Sudaderas", "nombre": "Butaca", "descripcion": "Sin capucha", "colores": ["Crudo"], "precio": 20, "tallas": ["XS", "S", "M", "L", "XL", "XXL", "3XL"], "foto": ""}, {"categoria": "Camisetas", "nombre": "Fuente de Salud", "descripcion": "Oversize", "colores": ["Blanca"], "precio": 15, "precioNinos": 12, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL/2"], "notaTallas": "Tallas oversize: se recomienda pedir una talla menos los adultos.", "foto": ""}, {"categoria": "Camisetas", "nombre": "Salud del Barrio Mío", "descripcion": "Regular fit", "colores": ["Azul claro"], "precio": 12, "precioNinos": 10, "tallasNinos": ["1/2", "3/4", "5/6", "7/8", "9/10", "11/12"], "tallas": ["XS", "S", "M", "L", "XL 2/3"], "notaTallas": "Tallas regular fit: se recomienda pedir una talla más.", "foto": ""}], "notaTallas": "", "maxUnidadesPorLinea": 10, "pago": "En efectivo, en mano, al recoger el pedido.", "recogida": "Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.", "fechaLimite": "", "pedidosAbiertos": true, "envio": {"activo": true, "precio": 5, "bizum": "626 558 738", "concepto": "Donativo San Gonzalo", "zona": "Solo península (no Baleares, Canarias, Ceuta ni Melilla).", "pago": "Por Bizum, por adelantado. El pedido se prepara cuando recibimos el pago."}, "enviarConfirmacionCliente": true, "avisoEquipoCadaPedido": false, "emailContacto": "grupo.joven@hermandaddesangonzalo.es", "remitente": "Grupo Joven San Gonzalo", "tandas": [{"fin": "2026-12-07T00:00:00+01:00", "cierre": "domingo 6 de diciembre", "franja": "1ª tanda", "frase": "Tu pedido entra en la 1ª tanda (se cierra el domingo 6 de diciembre)."}, {"fin": "2026-12-14T00:00:00+01:00", "cierre": "domingo 13 de diciembre", "franja": "Última tanda para Reyes", "frase": "Tu pedido entra en la 2ª tanda, la última para Reyes (se cierra el domingo 13 de diciembre)."}], "tandaDespues": {"franja": "Pedidos después de Reyes", "texto": "Los pedidos de ahora ya no llegan para Reyes: los preparamos en la siguiente tanda y te avisamos cuando estén.", "frase": "Tu pedido entra en la tanda de después de Reyes: ya no llega para el día de Reyes."}, "confirmacionIntro": "¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:", "confirmacionCierre": "Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. Gracias por apoyar al Grupo Joven de San Gonzalo.", "asuntoAviso": "Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo", "mensajeAviso": "Hola {nombre}, ¡tu pedido ya está listo! {prendas}. Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!", "privacidad": [["Responsable del tratamiento", "Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es"], ["Finalidad", "Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos."], ["Legitimación del tratamiento", "El tratamiento de datos está basado en consentimiento del propio interesado."], ["Conservación", "Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación."], ["Destinatarios de cesiones", "Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia."], ["Derechos de los interesados", "Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es)."]]};
   var $ = function (id) { return document.getElementById(id); };
   var actual = null, cantidad = 1, pila = ['inicio'], vista = 'inicio';
   // Carrito: [{modelo, color, talla, cantidad}]. Se recuerda en este móvil por si se cierra la página.
@@ -484,7 +557,7 @@
     var ver = n > 0 && C.pedidosAbiertos && vista !== 'carrito' && vista !== 'ok';
     $('barraCarro').hidden = !ver;
     document.body.classList.toggle('con-carro', ver);
-    $('barraTxt').textContent = n + (n === 1 ? ' prenda' : ' prendas') + ' · ' + eur(totalCarro());
+    $('barraTxt').textContent = n + (n === 1 ? ' prenda' : ' prendas') + ' · ' + eur(totalCarro() + (n ? envioActual() : 0)) + (n && envioActual() ? ' con envío' : '');
   }
   function irCarrito() { if (vista !== 'carrito') ir('carrito'); }
   $('carroTop').onclick = irCarrito;
@@ -512,9 +585,65 @@
   $('titulo').textContent = C.titulo;
   $('sub').textContent = C.subtitulo;
   $('recogidaTxt').textContent = C.recogida.replace(/ Te avisaremos.*$/, '') + ' ' + C.pago;
+  if (C.envio && C.envio.activo) $('recogidaTxt').insertBefore(el('b', {style: 'display:block;color:var(--dorado)'}, 'Si estás en Sevilla'), $('recogidaTxt').firstChild);
   if (C.fechaLimite) { $('fecha').textContent = C.fechaLimite; $('fecha').hidden = false; }
   if (!C.pedidosAbiertos) $('cerrado').hidden = false;
-  $('pagoTxt').textContent = 'Pago: ' + C.pago;
+  // --- Entrega: recogida o envío a domicilio ---
+  var ENVIO = (C.envio && C.envio.activo) ? C.envio : null;
+  var PROV = ['', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', '', 'Barcelona', 'Burgos', 'Cáceres',
+    'Cádiz', 'Castellón', 'Ciudad Real', 'Córdoba', 'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Gipuzkoa',
+    'Huelva', 'Huesca', 'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia',
+    'Navarra', 'Ourense', 'Asturias', 'Palencia', '', 'Pontevedra', 'Salamanca', '', 'Cantabria', 'Segovia',
+    'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Bizkaia', 'Zamora', 'Zaragoza'];
+  function provincia(cp) { var n = parseInt(String(cp).slice(0, 2), 10); return /^\d{5}$/.test(cp) && n >= 1 && n <= 50 ? PROV[n] : ''; }
+  function entrega() { var r = document.querySelector('input[name=entrega]:checked'); return r ? r.value : (ENVIO ? '' : 'recogida'); }
+  function envioActual() { return entrega() === 'domicilio' ? ENVIO.precio : 0; }
+  $('entRecogerTxt').textContent = C.recogida.replace(/ Te avisaremos.*$/, '').replace(/ \(Sevilla\)/, '') + ' Pago en efectivo al recoger.';
+  if (ENVIO) {
+    $('entregaBloque').hidden = false;
+    $('entCasaTxt').textContent = 'Te lo manda el fabricante a casa. ' + ENVIO.zona.replace(/\.$/, '') + '. Pago por Bizum por adelantado.';
+    $('entCasaPrecio').textContent = '+' + eur(ENVIO.precio);
+    $('dirZona').textContent = ENVIO.zona;
+    $('domicilioTxt').hidden = false;
+    $('infoTit').textContent = 'Recogida, envío y pago';
+    $('domicilioTxt').appendChild(el('b', {style: 'display:block;color:var(--dorado)'}, 'Si no estás en Sevilla'));
+    $('domicilioTxt').appendChild(document.createTextNode('Te lo enviamos a casa a toda la península por ' + eur(ENVIO.precio) + ' más por pedido, lleve las prendas que lleve. Se paga por adelantado al hacer el pedido. No enviamos a Baleares, Canarias, Ceuta ni Melilla.'));
+  }
+  function pintarEntrega() {
+    var dom = entrega() === 'domicilio';
+    $('dirBloque').hidden = !dom;
+    $('lineaEnvio').hidden = !dom;
+    if (dom) $('envioImp').textContent = eur(ENVIO.precio);
+    $('totalTit').textContent = dom ? 'Total con envío' : 'Total';
+    $('pagoTxt').textContent = dom ? 'Pago: ' + ENVIO.pago : (entrega() ? 'Pago: ' + C.pago : '');
+    if (carro.length) $('total').textContent = eur(totalCarro() + envioActual());
+    pintarBarra();
+    pintarPago();
+  }
+  function pintarPago() {
+    var dom = entrega() === 'domicilio';
+    $('pagoBloque').hidden = !dom;
+    if (!dom) return;
+    var t = eur(totalCarro() + envioActual());
+    $('pbImp').textContent = t;
+    $('pbNum').textContent = 'al ' + ENVIO.bizum;
+    $('pbCon').textContent = ENVIO.concepto;
+    $('bizumHechoTxt').textContent = 'Ya he hecho el Bizum de ' + t + ' al ' + ENVIO.bizum + '.';
+  }
+  $('pbCopiar').onclick = function () {
+    var n = String(ENVIO.bizum).replace(/\s/g, ''), b = this;
+    function hecho() { b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = 'Copiar número de Bizum'; }, 2000); }
+    try { navigator.clipboard.writeText(n).then(hecho, function () {}); } catch (e) {}
+  };
+  $('entrega').addEventListener('change', function () { pintarEntrega(); try { localStorage.setItem('entregaSanGonzalo', entrega()); } catch (e) {} });
+  $('cp').addEventListener('input', function () {
+    var v = this.value.replace(/\D/g, '').slice(0, 5); if (v !== this.value) this.value = v;
+    var p = provincia(v);
+    $('prov').className = 'prov' + (v.length === 5 && !p ? ' mal' : '');
+    $('prov').textContent = v.length < 5 ? '' : (p ? 'Provincia: ' + p : 'De momento solo enviamos a la península.');
+  });
+  try { var e0 = localStorage.getItem('entregaSanGonzalo'); if (ENVIO && e0) { var r0 = document.querySelector('input[name=entrega][value=' + e0 + ']'); if (r0) r0.checked = true; } } catch (e) {}
+  pintarEntrega();
   // Compartir por WhatsApp (a una persona o a un grupo: WhatsApp deja elegir)
   var TEXTO_COMPARTIR = '¡Ya puedes reservar la ropa del ' + C.grupo + '! Sudaderas y camisetas aquí: https://tinyurl.com/ropagrupojoven';
   var URL_WA = 'https://wa.me/?text=' + encodeURIComponent(TEXTO_COMPARTIR);
@@ -780,7 +909,8 @@
       der.appendChild(q); fila.appendChild(der);
       $('lineas').appendChild(fila);
     });
-    $('total').textContent = eur(totalCarro());
+    $('total').textContent = eur(totalCarro() + envioActual());
+    if (typeof pintarPago === 'function' && ENVIO) pintarPago();
   }
   function cambiado() { guardar(); pintarCarro(); pintarBarra(); }
   function aInicio() { pila = ['inicio']; mostrar('inicio'); try { history.pushState({n: 1}, ''); } catch (e) {} }
@@ -792,13 +922,26 @@
     var lineas = carro.map(function (l) { return {modelo: l.modelo, color: l.color, talla: l.talla, cantidad: l.cantidad}; });
     var d = {
       nombre: $('nombre').value.trim(), movil: $('movil').value.trim(), email: $('email').value.trim(),
-      observaciones: $('obs').value.trim(), privacidad: $('priv').checked, lineas: lineas
+      observaciones: $('obs').value.trim(), privacidad: $('priv').checked, lineas: lineas,
+      entrega: entrega() || 'recogida'
     };
     if (!lineas.length) return mostrarError('Tu cesta está vacía.');
+    if (!entrega()) return mostrarError('Elige si lo recoges en la Casa Hermandad o te lo enviamos a casa.', 'entrega');
+    if (d.entrega === 'domicilio') {
+      d.direccion = $('direccion').value.trim(); d.cp = $('cp').value.trim(); d.localidad = $('localidad').value.trim();
+      if (d.direccion.length < 5) return mostrarError('Escribe la dirección de envío (calle, número, piso).', 'direccion');
+      if (!/^\d{5}$/.test(d.cp)) return mostrarError('El código postal debe tener 5 números.', 'cp');
+      if (!provincia(d.cp)) return mostrarError('De momento solo enviamos a la península (no Baleares, Canarias, Ceuta ni Melilla).', 'cp');
+      if (d.localidad.length < 2) return mostrarError('Escribe la localidad.', 'localidad');
+    }
     if (d.nombre.length < 3) return mostrarError('Escribe tu nombre y apellidos.', 'nombre');
     if (d.movil.replace(/\D/g, '').length < 9) return mostrarError('Revisa el teléfono móvil.', 'movil');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return mostrarError('Revisa el correo electrónico.', 'email');
     if (!d.privacidad) return mostrarError('Marca la casilla de protección de datos para enviar el pedido.');
+    if (d.entrega === 'domicilio') {
+      d.bizumHecho = $('bizumHecho').checked;
+      if (!d.bizumHecho) return mostrarError('Para el envío a domicilio, haz primero el Bizum de ' + eur(totalCarro() + envioActual()) + ' al ' + ENVIO.bizum + ' y marca la casilla "Ya he hecho el Bizum".', 'bizumHecho');
+    }
 
     $('err').textContent = ''; $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
     enviarPedido_(d, function (r) {
@@ -809,11 +952,20 @@
         lineas.forEach(function (l) {
           $('okDet').appendChild(el('li', {}, l.cantidad + ' × ' + l.modelo + ' (' + l.color + '), talla ' + tallaTxt(l.talla)));
         });
-        $('okTotal').textContent = eur(r.total);
-        $('okPago').textContent = C.pago; $('okRecogida').textContent = C.recogida;
+        var dom = d.entrega === 'domicilio';
+        $('okTotal').textContent = eur(r.total) + (dom ? ' (envío incluido)' : '');
+        $('okPago').textContent = dom ? ENVIO.pago : C.pago;
+        $('okRecogidaT').textContent = dom ? 'Envío a:' : 'Recogida:';
+        $('okRecogida').textContent = dom ? d.direccion + ', ' + d.cp + ' ' + d.localidad + ' (' + provincia(d.cp) + ')' : C.recogida;
+        $('okBizum').hidden = !dom;
+        if (dom) {
+          $('okBizumImp').textContent = eur(r.total);
+          $('okBizumNum').textContent = r.bizum || ENVIO.bizum;
+          $('okBizumCon').textContent = ENVIO.concepto;
+        }
         $('okNota').hidden = !C.enviarConfirmacionCliente;
         carro = []; guardar();
-        $('priv').checked = false; $('obs').value = '';
+        $('priv').checked = false; $('obs').value = ''; $('bizumHecho').checked = false;
         $('enviar').disabled = false; $('enviar').textContent = 'Enviar pedido';
         pila = ['inicio', 'ok']; mostrar('ok');
     }, function (e) {
@@ -825,6 +977,11 @@
   $('form').addEventListener('input', function () { $('err').textContent = ''; });
   $('form').addEventListener('change', function () { $('err').textContent = ''; });
   // Volver al inicio: mantiene nombre, móvil y email ya escritos
+  $('okCopiar').onclick = function () {
+    var n = String($('okBizumNum').textContent).replace(/\s/g, ''), b = this;
+    function hecho() { b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = 'Copiar número de Bizum'; }, 2000); }
+    try { navigator.clipboard.writeText(n).then(hecho, function () {}); } catch (e) {}
+  };
   $('otra').onclick = function () { pila = ['inicio']; mostrar('inicio'); };
   pintarBarra();
 </script>
