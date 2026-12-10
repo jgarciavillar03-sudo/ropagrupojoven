@@ -1,0 +1,1190 @@
+/**
+ * PEDIDOS DE ROPA · GRUPO JOVEN SAN GONZALO
+ * ---------------------------------------------------------------
+ * Todo lo que tenéis que tocar está en CONFIG (justo aquí abajo).
+ * Los valores marcados con (EJEMPLO) son provisionales: cambiadlos.
+ * Después de cambiar algo: Implementar > Gestionar implementaciones >
+ * lápiz (Editar) > Versión: "Nueva versión" > Implementar.
+ * Así la URL pública sigue siendo la misma.
+ */
+const CONFIG = {
+  // --- Textos de cabecera ---
+  hermandad: 'Hermandad de San Gonzalo',
+  grupo: 'Grupo Joven San Gonzalo',
+  titulo: 'Nuestra ropa',
+  subtitulo: 'Reserva tu prenda y te avisamos cuando puedas recogerla.',
+
+  // --- Apartados (en este orden en la web). destacado: true muestra la etiqueta "Novedad" ---
+  categorias: [
+    { nombre: 'Sudaderas', destacado: true },
+    { nombre: 'Camisetas', destacado: false }
+  ],
+
+  // --- Productos ---
+  // categoria: uno de los nombres de arriba.
+  // colores: si hay más de uno, el cliente elige color; si hay uno, no se pregunta.
+  // precio: adultos. precioNinos (opcional): precio de las tallas infantiles.
+  // tallas: adultos. tallasNinos (opcional): tallas infantiles. notaTallas (opcional): aviso junto a las tallas.
+  // foto: URL de imagen opcional. Si está vacía se usa la foto incluida en Index.html.
+  modelos: [
+    { categoria: 'Sudaderas', nombre: 'Camelauco', descripcion: 'Con capucha', colores: ['Azul marino'], precio: 25,
+      tallas: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'], foto: '' },
+    { categoria: 'Sudaderas', nombre: 'Butaca', descripcion: 'Sin capucha', colores: ['Crudo'], precio: 20,
+      tallas: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], foto: '' },
+    { categoria: 'Camisetas', nombre: 'Fuente de Salud', descripcion: 'Oversize', colores: ['Blanca'], precio: 15, precioNinos: 12,
+      tallasNinos: ['1/2', '3/4', '5/6', '7/8', '9/10', '11/12'],
+      tallas: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+      notaTallas: 'Tallas oversize: se recomienda pedir una talla menos los adultos.', foto: '' },
+    { categoria: 'Camisetas', nombre: 'Salud del Barrio Mío', descripcion: 'Regular fit', colores: ['Azul claro'], precio: 12, precioNinos: 10,
+      tallasNinos: ['1/2', '3/4', '5/6', '7/8', '9/10', '11/12'],
+      tallas: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
+      notaTallas: 'Tallas regular fit: se recomienda pedir una talla más.', foto: '' }
+  ],
+  notaTallas: '', // Ej.: 'Patrón unisex. Si dudas entre dos tallas, coge la mayor.'
+  maxUnidadesPorLinea: 10,
+
+  // --- Pago y recogida (se muestran en la web, al terminar y en el email) ---
+  pago: 'En efectivo, en mano, al recoger el pedido.',
+  recogida: 'Martes y jueves de 19:00 a 21:00 en la Casa Hermandad, Avda. de Coria nº 13 (Sevilla). Te avisaremos por teléfono o email cuando esté lista.',
+  fechaLimite: '', // Ej.: 'Pedidos abiertos hasta el 15 de diciembre' (o vacío)
+  pedidosAbiertos: true, // pon false para cerrar los pedidos
+
+  // --- Envío a domicilio (lo hace el fabricante) ---
+  envio: {
+    activo: true,          // false = solo recogida en la Casa Hermandad
+    precio: 5,             // € por pedido, lleve las prendas que lleve
+    bizum: '626 558 738',  // los pedidos a domicilio se pagan por adelantado por Bizum
+    concepto: 'Donativo San Gonzalo',  // concepto del Bizum, igual para todos
+    zona: 'Solo península (no Baleares, Canarias, Ceuta ni Melilla).',
+    pago: 'Por Bizum, por adelantado. El pedido se prepara cuando recibimos el pago.'
+  },
+
+  // --- Emails ---
+  enviarConfirmacionCliente: true, // email automático al cliente con su pedido
+  emailAvisosEquipo: 'grupo.joven@hermandaddesangonzalo.es', // email del equipo (responder a / contacto)
+  avisoEquipoCadaPedido: false, // true = el equipo recibe un correo por cada pedido nuevo (gasta cupo de Gmail)
+  emailContacto: 'grupo.joven@hermandaddesangonzalo.es', // se muestra en la web como ayuda/contacto (vacío = no se muestra)
+  remitente: 'Grupo Joven San Gonzalo',
+
+  // --- Tandas del distribuidor ---
+  // Cada pedido entra en la tanda cuyo cierre ("fin", hora de Madrid) aún no ha pasado.
+  // Lo que llegue después del último cierre va a la tanda "después de Reyes".
+  tandas: [
+    { fin: '2026-12-07T00:00:00+01:00', cierre: 'domingo 6 de diciembre', franja: '1ª tanda',
+      frase: 'Tu pedido entra en la 1ª tanda (se cierra el domingo 6 de diciembre).' },
+    { fin: '2026-12-14T00:00:00+01:00', cierre: 'domingo 13 de diciembre', franja: 'Última tanda para Reyes',
+      frase: 'Tu pedido entra en la 2ª tanda, la última para Reyes (se cierra el domingo 13 de diciembre).' }
+  ],
+  tandaDespues: {
+    franja: 'Pedidos después de Reyes',
+    texto: 'Los pedidos de ahora ya no llegan para Reyes: los preparamos en la siguiente tanda y te avisamos cuando estén.',
+    frase: 'Tu pedido entra en la tanda de después de Reyes: ya no llega para el día de Reyes.'
+  },
+
+  // --- Email de confirmación (sale solo al hacer el pedido) ---
+  confirmacionIntro: '¡Gracias por tu pedido! Ya lo tenemos apuntado. Aquí tienes el resumen:',
+  confirmacionCierre:
+    'Si te has equivocado de talla o quieres cambiar algo, responde a este correo indicando tu número de pedido y lo corregimos. ' +
+    'Gracias por apoyar al Grupo Joven de San Gonzalo.',
+
+  // --- Aviso por email de "pedido listo" (menú Pedidos de la hoja) ---
+  // Puedes usar {nombre}, {prendas} (lista de lo que está listo), {importe} y {pedido}.
+  asuntoAviso: 'Tu pedido {pedido} ya está listo · Grupo Joven San Gonzalo',
+  mensajeAviso:
+    'Hola {nombre}, ¡tu pedido ya está listo! {prendas}. ' +
+    'Puedes recogerlo los martes y jueves de 19:00 a 21:00 en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). ' +
+    'El pago es en efectivo al recogerlo: {importe} €. Tu número de pedido es {pedido}. ¡Gracias por apoyar al Grupo Joven!',
+
+  // --- Protección de datos ---
+  // Información básica RGPD (art. 13 Reglamento UE 2016/679 y LOPDGDD 3/2018)
+  privacidad: [
+    ['Responsable del tratamiento', 'Pontificia y Real Hermandad del Santísimo Sacramento y Cofradía de Nazarenos de Nuestro Padre Jesús en Su Soberano Poder ante Caifás, Nuestra Señora de la Salud y San Juan Evangelista. NIF: G41409632. Dirección: Casa Hermandad de San Gonzalo, Av. de Coria, 13, 41010 Sevilla. Teléfono: 954 34 20 01. E-mail: secretaria@hermandaddesangonzalo.es'],
+    ['Finalidad', 'Gestión y control de los miembros de la Hermandad. Gestión contable y administrativa del cobro de cuotas de los hermanos.'],
+    ['Legitimación del tratamiento', 'El tratamiento de datos está basado en consentimiento del propio interesado.'],
+    ['Conservación', 'Los datos se conservarán mientras se mantenga su condición de hermano y no se solicite su supresión y en cualquier caso en cumplimiento de plazos legales de prescripción que le resulten de aplicación.'],
+    ['Destinatarios de cesiones', 'Arzobispado de Sevilla. Bancos, cajas de ahorro y cajas rurales para la domiciliación de cuotas. Agencia Tributaria para cumplimiento en materia fiscal y empresas colaboradoras para envío de correspondencia.'],
+    ['Derechos de los interesados', 'Los interesados pueden ejercitar sus derechos de acceso, rectificación, supresión, portabilidad y la limitación u oposición dirigiéndose por escrito al Responsable, indicando “ejercicio derechos protección de datos”; Los interesados tienen derecho a retirar el consentimiento prestado; Los interesados tienen derecho a reclamar ante la Autoridad de Control. (Agencia Española de Protección de Datos www.agpd.es).']
+  ]
+};
+
+// ---------------------------------------------------------------
+// A partir de aquí no hace falta tocar nada.
+// ---------------------------------------------------------------
+
+const HOJA_PEDIDOS = 'Pedidos';
+const HOJA_RESUMEN = 'Resumen';
+const HOJA_DOMICILIO = 'DOMICILIO';
+// En DOMICILIO las columnas A–Q son como en Pedidos (N = Bizum recibido, O = Enviado, P = Avisado envío) y luego:
+const CAB_DOMICILIO_EXTRA = ['Envío (€)', 'Total con envío (€)', 'Dirección', 'Código postal', 'Localidad', 'Provincia'];
+const CABECERAS = [
+  'Fecha', 'Nº pedido', 'Nombre y apellidos', 'Móvil', 'Email', 'Prenda', 'Color', 'Talla',
+  'Cantidad', 'Precio ud. (€)', 'Importe (€)', 'Observaciones', 'Consentimiento datos',
+  'Pagado', 'Entregado', 'Avisado', 'Tanda'
+];
+const COL = { fecha: 1, pedido: 2, nombre: 3, movil: 4, email: 5, prenda: 6, color: 7, talla: 8, cantidad: 9,
+              importe: 11, entregado: 15, avisado: 16, tanda: 17 };
+
+/** Sirve la página web. Con ?config=1 devuelve solo la configuración (para la web de GitHub). */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.config) return json_(configPublica_());
+  // Una sola fuente: se muestra la web de GitHub (así los dos enlaces son siempre iguales).
+  // Si GitHub no responde, se usa la copia de siempre (Index.html), así nunca sale en blanco.
+  const gh = paginaGithub_();
+  if (gh) {
+    return HtmlService.createHtmlOutput(gh)
+      .setTitle(CONFIG.grupo + ' · Nuestra ropa')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+  const t = HtmlService.createTemplateFromFile('Index');
+  t.configJson = JSON.stringify(configPublica_()).replace(/</g, '\\u' + '003c');
+  return t.evaluate()
+    .setTitle(CONFIG.grupo + ' · Nuestra ropa')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * Recibe pedidos desde la web de GitHub (la que abre bien dentro de Instagram).
+ * Hace exactamente lo mismo que la web de Google: llama a procesarPedido.
+ */
+function doPost(e) {
+  try {
+    const datos = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    // Cambios y devoluciones desde el asistente (código en Cambios.gs)
+    if (datos.tipo === 'buscarPedido') return json_(buscarPedidoCambio(datos));
+    if (datos.tipo === 'cambio') return json_(procesarCambio(datos));
+    const r = procesarPedido(datos);
+    return json_({ok: true, numero: r.numero, total: r.total, tanda: r.tanda, tandaFrase: r.tandaFrase,
+                  entrega: r.entrega, envio: r.envio, bizum: r.bizum});
+  } catch (err) {
+    return json_({ok: false, error: String(err && err.message || err).replace(/^Error:\s*/, '')});
+  }
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+const WEB_GITHUB = 'https://jgarciavillar03-sudo.github.io/ropagrupojoven/';
+
+/** Descarga la web de GitHub (guardada 10 minutos en caché). Devuelve null si algo falla. */
+function paginaGithub_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    const guardada = cache.get('webGithub');
+    if (guardada) return guardada;
+    const r = UrlFetchApp.fetch(WEB_GITHUB + 'index.html?v=' + Date.now(), {muteHttpExceptions: true, followRedirects: true});
+    if (r.getResponseCode() !== 200) return null;
+    let html = r.getContentText('UTF-8');
+    // Solo se usa si es la página de pedidos completa
+    if (html.indexOf('enviarPedido_') === -1 || html.indexOf('URL_PEDIDOS') === -1 || html.indexOf('</html>') === -1) return null;
+    html = html.replace('<head>', '<head>\n<base href="' + WEB_GITHUB + '" target="_top">');
+    if (html.length < 95000) cache.put('webGithub', html, 600);
+    return html;
+  } catch (err) {
+    console.error('Web de GitHub no disponible: ' + err);
+    return null;
+  }
+}
+
+/** Ejecutar UNA vez desde el editor para dar permiso a conectar con GitHub. */
+function autorizarGithub() {
+  CacheService.getScriptCache().remove('webGithub');
+  const h = paginaGithub_();
+  console.log(h ? 'OK: web de GitHub leída (' + h.length + ' caracteres).' : 'No se pudo leer la web de GitHub.');
+}
+
+function configPublica_() {
+  const c = Object.assign({}, CONFIG);
+  delete c.emailAvisosEquipo; // no exponer el email del equipo en la web
+  return c;
+}
+
+/**
+ * Prepara las hojas "Pedidos" y "Resumen". Ejecutar una vez.
+ * Si ya importaste el Excel Pedidos_Ropa_GrupoJoven.xlsx, respeta lo que hay.
+ */
+function prepararHoja() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone('Europe/Madrid'); // horas de España en la hoja
+  let sh = ss.getSheetByName(HOJA_PEDIDOS);
+  if (!sh) sh = ss.insertSheet(HOJA_PEDIDOS, 0);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(CABECERAS);
+    sh.getRange(1, 1, 1, CABECERAS.length)
+      .setFontWeight('bold').setBackground('#7b1426').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
+    sh.getRange('D:D').setNumberFormat('@');
+    sh.getRange('J:K').setNumberFormat('#,##0.00 €');
+    sh.getRange('N2:P2000').setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['No', 'Sí'], true).build());
+    sh.autoResizeColumns(1, CABECERAS.length);
+  }
+
+  // Si la hoja venía de una versión anterior, añade las cabeceras que falten
+  const cab = sh.getRange(1, 1, 1, CABECERAS.length);
+  const actuales = cab.getValues()[0];
+  if (actuales.some(function (v, i) { return v !== CABECERAS[i]; })) {
+    cab.setValues([CABECERAS]).setFontWeight('bold').setBackground('#7b1426').setFontColor('#ffffff');
+    sh.getRange('N2:P2000').setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['No', 'Sí'], true).build());
+  }
+
+  let rs = ss.getSheetByName(HOJA_RESUMEN);
+  if (!rs) {
+    rs = ss.insertSheet(HOJA_RESUMEN, 1);
+    const filas = [['Prenda', 'Talla', 'Unidades', 'Importe (€)']];
+    CONFIG.modelos.forEach(function (m) {
+      tallasDe_(m).forEach(function (t) { filas.push([m.nombre, t, '', '']); });
+    });
+    rs.getRange(1, 1, filas.length, 4).setValues(filas);
+    for (let i = 2; i <= filas.length; i++) {
+      rs.getRange(i, 3).setFormula('=SUMIFS(Pedidos!I:I,Pedidos!F:F,A' + i + ',Pedidos!H:H,B' + i + ')');
+      rs.getRange(i, 4).setFormula('=SUMIFS(Pedidos!K:K,Pedidos!F:F,A' + i + ',Pedidos!H:H,B' + i + ')');
+    }
+    const f = filas.length + 2;
+    rs.getRange(f, 1, 4, 1).setValues([['Total unidades'], ['Total pedidos'], ['Importe total (€)'], ['Importe cobrado (€)']]);
+    rs.getRange(f, 3).setFormula('=SUM(Pedidos!I:I)');
+    rs.getRange(f + 1, 3).setFormula('=COUNTA(Pedidos!B:B)-1');
+    rs.getRange(f + 2, 3).setFormula('=SUM(Pedidos!K:K)');
+    rs.getRange(f + 3, 3).setFormula('=SUMIFS(Pedidos!K:K,Pedidos!N:N,"Sí")');
+    rs.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#7b1426').setFontColor('#ffffff');
+    rs.getRange(f, 1, 4, 3).setFontWeight('bold');
+    rs.getRange('D:D').setNumberFormat('#,##0.00 €');
+    rs.getRange(f + 2, 3, 2, 1).setNumberFormat('#,##0.00 €');
+    rs.setFrozenRows(1);
+    rs.autoResizeColumns(1, 4);
+  }
+  return sh;
+}
+
+/** Recibe el pedido desde la web, lo valida y lo guarda. */
+function procesarPedido(datos) {
+  if (!CONFIG.pedidosAbiertos) throw new Error('Los pedidos están cerrados.');
+
+  const nombre = limpiar_(datos && datos.nombre, 80);
+  const email = limpiar_(datos && datos.email, 120).toLowerCase();
+  const movil = normalizarMovil_(datos && datos.movil);
+  const observaciones = limpiar_(datos && datos.observaciones, 500);
+
+  if (nombre.length < 3) throw new Error('Escribe tu nombre y apellidos.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('El email no es válido.');
+  if (!movil) throw new Error('El móvil no es válido.');
+  if (!datos.privacidad) throw new Error('Debes aceptar el aviso de protección de datos.');
+
+  const lineas = (datos.lineas || []).map(function (l) {
+    const cantidad = parseInt(l.cantidad, 10);
+    const modelo = CONFIG.modelos.filter(function (m) { return m.nombre === l.modelo; })[0];
+    if (!modelo) throw new Error('Modelo no válido.');
+    if (tallasDe_(modelo).indexOf(l.talla) === -1) throw new Error('Talla no válida para ' + modelo.nombre + '.');
+    const color = modelo.colores.length === 1 ? modelo.colores[0] : l.color;
+    if (modelo.colores.indexOf(color) === -1) throw new Error('Elige un color para ' + modelo.nombre + '.');
+    if (!(cantidad >= 1 && cantidad <= CONFIG.maxUnidadesPorLinea)) throw new Error('Cantidad no válida.');
+    return { categoria: modelo.categoria, modelo: modelo.nombre, precio: precioDe_(modelo, l.talla), color: color, talla: l.talla, cantidad: cantidad };
+  });
+  if (!lineas.length || lineas.length > 20) throw new Error('El pedido está vacío.');
+
+  // Entrega: recogida en la Casa Hermandad (por defecto) o envío a domicilio
+  const domicilio = datos.entrega === 'domicilio';
+  let dir = null;
+  if (domicilio) {
+    if (!(CONFIG.envio && CONFIG.envio.activo)) throw new Error('Ahora mismo no hacemos envíos a domicilio.');
+    dir = {
+      direccion: limpiar_(datos.direccion, 150),
+      cp: String(datos.cp || '').replace(/\D/g, ''),
+      localidad: limpiar_(datos.localidad, 80)
+    };
+    if (dir.direccion.length < 5) throw new Error('Escribe la dirección de envío (calle, número, piso).');
+    if (!/^\d{5}$/.test(dir.cp)) throw new Error('El código postal debe tener 5 números.');
+    dir.provincia = provinciaDeCp_(dir.cp);
+    if (!dir.provincia) throw new Error('De momento solo enviamos a la península (no Baleares, Canarias, Ceuta ni Melilla).');
+    if (dir.localidad.length < 2) throw new Error('Escribe la localidad.');
+    if (datos.bizumHecho !== true) throw new Error('Para el envío a domicilio, haz primero el Bizum y marca la casilla "Ya he hecho el Bizum".');
+  }
+
+  const subtotal = lineas.reduce(function (s, l) { return s + l.cantidad * l.precio; }, 0);
+  const envio = domicilio ? Number(CONFIG.envio.precio) : 0;
+  const total = subtotal + envio;
+
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(30000); } catch (e) {
+    throw new Error('Ahora mismo hay muchos pedidos a la vez. Espera unos segundos y pulsa «Enviar pedido» otra vez.');
+  }
+  let numero, tanda;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = domicilio ? hojaDomicilio_(ss) : (ss.getSheetByName(HOJA_PEDIDOS) || prepararHoja());
+    const props = PropertiesService.getScriptProperties();
+    const n = Number(props.getProperty('contador') || 0) + 1;
+    props.setProperty('contador', String(n));
+    numero = 'SG-' + ('000' + n).slice(-4);
+
+    const ahora = new Date();
+    tanda = tandaDe_(ahora);
+    const filas = lineas.map(function (l, i) {
+      const f = [
+        ahora, numero, seguro_(nombre), "'" + movil, seguro_(email), l.modelo, l.color, l.talla,
+        l.cantidad, l.precio, l.cantidad * l.precio,
+        seguro_(observaciones), 'Sí (' + Utilities.formatDate(ahora, 'Europe/Madrid', 'dd/MM/yyyy HH:mm') + ')',
+        'No', 'No', 'No', tanda
+      ];
+      // El envío y el total con envío van solo en la primera fila de cada pedido
+      if (domicilio) f.push(i === 0 ? envio : '', i === 0 ? total : '', seguro_(dir.direccion), "'" + dir.cp, seguro_(dir.localidad), dir.provincia);
+      return f;
+    });
+    const inicio = sh.getLastRow() + 1;
+    sh.getRange(inicio, 1, filas.length, filas[0].length).setValues(filas);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  const pedido = { numero: numero, nombre: nombre, email: email, movil: movil,
+                   lineas: lineas, total: total, observaciones: observaciones, tanda: tanda,
+                   entrega: domicilio ? 'domicilio' : 'recogida', envio: envio, dir: dir };
+  enviarEmails_(pedido);
+  return { numero: numero, total: total, tanda: tanda, tandaFrase: fraseTanda_(tanda),
+           entrega: pedido.entrega, envio: envio, bizum: domicilio ? CONFIG.envio.bizum : '' };
+}
+
+function enviarEmails_(p) {
+  const detalle = p.lineas.map(function (l) {
+    return '<li>' + l.cantidad + ' × ' + esc_(l.modelo) + ' (' + esc_(l.color) + ')' +
+           ' · talla ' + esc_(l.talla) + ' — ' + (l.cantidad * l.precio) + ' €</li>';
+  }).join('');
+
+  if (CONFIG.enviarConfirmacionCliente) {
+    try {
+      const filas = [['Nº de pedido', '<b>' + p.numero + '</b>']];
+      const notas = [];
+      p.lineas.forEach(function (l) {
+        const m = CONFIG.modelos.filter(function (x) { return x.nombre === l.modelo; })[0] || {};
+        filas.push([esc_(l.categoria.replace(/s$/, '')) + ' “' + esc_(l.modelo) + '”',
+          'Talla ' + esc_(tallaTxt_(l.talla)) + ' · ' + esc_(l.color) + '<br>' + l.cantidad + ' × ' + l.precio + ' € = <b>' + (l.cantidad * l.precio) + ' €</b>']);
+        if (m.notaTallas && notas.indexOf(m.notaTallas) === -1) notas.push(m.notaTallas);
+      });
+      const dom = p.entrega === 'domicilio';
+      if (dom) {
+        filas.push(['Envío a domicilio', p.envio + ' €']);
+        filas.push(['Enviar a', esc_(p.dir.direccion) + '<br>' + esc_(p.dir.cp + ' ' + p.dir.localidad + ' (' + p.dir.provincia + ')')]);
+      }
+      filas.push(['Total a pagar', '<b>' + p.total + ' €</b>']);
+      const recogida = CONFIG.recogida.replace(/ Te avisaremos.*$/, '');
+      const pasos = dom
+        ? '<div style="background:#5c0e1c;color:#fff;border-radius:12px;padding:16px;text-align:center;margin:16px 0">' +
+            '<div style="color:#d2b27a;font-size:13px;letter-spacing:1px;text-transform:uppercase">Bizum pendiente de comprobar</div>' +
+            '<div style="font-size:30px;font-weight:bold;margin:6px 0">' + p.total + ' €</div>' +
+            '<div style="font-size:16px">al número <b>' + esc_(CONFIG.envio.bizum) + '</b></div>' +
+            '<div style="font-size:16px;margin-top:4px">Concepto: <b>' + esc_(CONFIG.envio.concepto) + '</b></div></div>' +
+          '<p><b>1. Comprobamos tu Bizum.</b> Tu pedido no entra en la fabricación hasta que comprobemos que nos ha llegado el pago. Si por lo que sea aún no lo has hecho, hazlo ahora con el concepto «' + esc_(CONFIG.envio.concepto) + '».</p>' +
+          '<p><b>2. Te lo enviamos a casa.</b> Cuando salga, te escribimos a este correo.</p>'
+        : '<p><b>1. Preparamos tu pedido.</b> Te escribiremos a este correo en cuanto tu prenda esté lista para recoger.</p>' +
+          '<p><b>2. Recogida:</b> ' + esc_(recogida) + '</p>' +
+          '<p><b>3. Pago:</b> ' + esc_(CONFIG.pago) + ' Ten a mano tu número de pedido (' + p.numero + ').</p>';
+      const cuerpo =
+        '<p>¡Hola ' + esc_(p.nombre.split(' ')[0]) + '!</p>' +
+        '<p>' + esc_(CONFIG.confirmacionIntro) + '</p>' + tablaEmail_(filas) +
+        '<h3 style="color:#7b1426;font-family:Georgia,serif;margin:22px 0 6px">¿Y ahora qué?</h3>' +
+        '<p style="background:#fbf3e3;border:1px solid #d2b27a;border-radius:8px;padding:10px 12px"><b>' + esc_(fraseTanda_(p.tanda)) + '</b></p>' +
+        pasos +
+        (notas.length ? '<p style="background:#fbf3e3;border:1px solid #d2b27a;border-radius:8px;padding:10px 12px"><b>Sobre la talla:</b> ' + esc_(notas.join(' ')) + '</p>' : '') +
+        '<p>' + esc_(CONFIG.confirmacionCierre) + '</p>' +
+        botonWhatsapp_();
+      MailApp.sendEmail({
+        to: p.email,
+        name: CONFIG.remitente,
+        replyTo: CONFIG.emailAvisosEquipo || undefined,
+        subject: (p.entrega === 'domicilio' ? 'Pedido ' + p.numero + ' recibido: comprobamos tu Bizum de ' + p.total + ' € · ' : 'Hemos recibido tu pedido ' + p.numero + ' · ') + CONFIG.grupo,
+        htmlBody: plantillaEmail_('Pedido recibido', cuerpo)
+      });
+    } catch (e) { console.error('Email cliente: ' + e); }
+  }
+
+  // El aviso al equipo solo se manda si sobra cupo de Gmail: así los correos a clientes tienen prioridad.
+  // (Todos los pedidos están siempre en la hoja.)
+  if (CONFIG.avisoEquipoCadaPedido && CONFIG.emailAvisosEquipo && MailApp.getRemainingDailyQuota() > 30) {
+    try {
+      MailApp.sendEmail({
+        to: CONFIG.emailAvisosEquipo,
+        name: 'Pedidos ropa Grupo Joven',
+        replyTo: p.email,
+        subject: 'Nuevo pedido ' + p.numero + ' · ' + p.nombre + ' · ' + p.total + ' €',
+        htmlBody:
+          '<p><b>' + esc_(p.nombre) + '</b> · ' + esc_(p.movil) + ' · ' + esc_(p.email) + '</p>' +
+          '<ul>' + detalle + '</ul><p><b>Total: ' + p.total + ' €</b></p>' +
+          (p.observaciones ? '<p>Observaciones: ' + esc_(p.observaciones) + '</p>' : '') +
+          '<p><a href="' + SpreadsheetApp.getActiveSpreadsheet().getUrl() + '">Abrir hoja de pedidos</a></p>'
+      });
+    } catch (e) { console.error('Email equipo: ' + e); }
+  }
+}
+
+// ---------------------------------------------------------------
+// Menú "Pedidos" en la hoja: avisar por email de que los pedidos están listos
+// ---------------------------------------------------------------
+function onOpen() {
+  // Al abrir la hoja, pasa a Históricos lo que ya esté marcado como entregado y se hubiera quedado atrás
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    moverFilas_(ss.getSheetByName(HOJA_PEDIDOS), hojaHistoricos_(ss), true);
+  } catch (err) { console.error('onOpen históricos: ' + err); }
+  SpreadsheetApp.getUi().createMenu('Pedidos')
+    .addItem('Avisar por email: todos los pedidos listos', 'avisarTodos')
+    .addItem('Avisar por email: solo una prenda…', 'avisarUnaPrenda')
+    .addSeparator()
+    .addItem('Mover entregados a Históricos ahora', 'moverEntregadosMenu')
+    .addToUi();
+}
+function avisarTodos() { avisar_(null); }
+function avisarUnaPrenda() {
+  const ui = SpreadsheetApp.getUi();
+  const nombres = CONFIG.modelos.map(function (m) { return m.nombre; });
+  const r = ui.prompt('Avisar una prenda', 'Escribe el nombre exacto de la prenda que ya está lista:\n' + nombres.join(' / '), ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const elegido = nombres.filter(function (n) { return n.toLowerCase() === r.getResponseText().trim().toLowerCase(); })[0];
+  if (!elegido) { ui.alert('No encuentro esa prenda. Escríbela como aparece en la lista.'); return; }
+  avisar_(elegido);
+}
+
+/**
+ * Envía UN email por pedido (aunque tenga varias prendas) con lo que ya está listo
+ * y marca la columna Avisado de esas filas. No avisa filas ya avisadas ni entregadas.
+ */
+function avisar_(soloPrenda) {
+  const ui = SpreadsheetApp.getUi();
+  // Solo se avisa a los pedidos de la tanda que ha llegado (y de las anteriores que quedaran sin avisar).
+  const nt = CONFIG.tandas.length;
+  const rt = ui.prompt('¿Qué tanda ha llegado?',
+    'Escribe el número de la tanda que ya tenéis: ' +
+    CONFIG.tandas.map(function (t, i) { return (i + 1) + ' = cierre del ' + t.cierre.replace(/ a las.*$/, ''); }).join(', ') +
+    ', ' + (nt + 1) + ' = después de Reyes.\nSe avisa a esa tanda y a las anteriores que no estuvieran avisadas.', ui.ButtonSet.OK_CANCEL);
+  if (rt.getSelectedButton() !== ui.Button.OK) return;
+  const hastaTanda = parseInt(rt.getResponseText(), 10);
+  if (!(hastaTanda >= 1 && hastaTanda <= nt + 1)) { ui.alert('Escribe solo el número de la tanda (de 1 a ' + (nt + 1) + ').'); return; }
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_PEDIDOS);
+  const datos = sh.getDataRange().getValues();
+  const grupos = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i];
+    const num = f[COL.pedido - 1];
+    if (!num) continue;
+    if (String(f[COL.avisado - 1]).indexOf('Sí') === 0) continue;
+    if (esSi_(f[COL.entregado - 1])) continue; // entregado: nunca se avisa, aunque aún no se haya movido
+    if (soloPrenda && f[COL.prenda - 1] !== soloPrenda) continue;
+    if (tandaFila_(f) > hastaTanda) continue;
+    const clave = num + '|' + String(f[COL.email - 1]).toLowerCase();
+    if (!grupos[clave]) { grupos[clave] = { filas: [], email: String(f[COL.email - 1]), nombre: String(f[COL.nombre - 1]), pedido: num }; orden.push(clave); }
+    grupos[clave].filas.push(i + 1);
+  }
+  if (!orden.length) { ui.alert('No hay pedidos pendientes de avisar en la tanda ' + hastaTanda + (hastaTanda > 1 ? ' ni anteriores' : '') + '.'); return; }
+  const cupo = MailApp.getRemainingDailyQuota();
+  const ok = ui.alert('Avisar pedidos listos',
+    'Se enviará un email a ' + orden.length + ' pedido(s)' + (soloPrenda ? ' con "' + soloPrenda + '"' : '') +
+    ' de la tanda ' + hastaTanda + (hastaTanda > 1 ? ' o anteriores' : '') +
+    '. Hoy quedan ' + cupo + ' emails disponibles. ¿Enviar ahora?', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+
+  let enviados = 0, fallos = 0;
+  const hoy = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM/yyyy HH:mm');
+  for (let k = 0; k < orden.length; k++) {
+    if (MailApp.getRemainingDailyQuota() < 1) break;
+    const g = grupos[orden[k]];
+    const lineas = g.filas.map(function (fila) { return datos[fila - 1]; });
+    const v = {
+      nombre: g.nombre.split(' ')[0], pedido: g.pedido,
+      prendas: lineas.map(function (f) {
+        return f[COL.cantidad - 1] + ' × ' + f[COL.prenda - 1] + ' (talla ' + String(f[COL.talla - 1]).replace(/^Niño\/a (.*)$/, '$1 niño/a') + ')';
+      }).join(', '),
+      importe: lineas.reduce(function (s, f) { return s + Number(f[COL.importe - 1] || 0); }, 0),
+      // compatibilidad con plantillas antiguas
+      prenda: lineas[0][COL.prenda - 1], talla: tallaTxt_(String(lineas[0][COL.talla - 1])), cantidad: lineas[0][COL.cantidad - 1]
+    };
+    try {
+      MailApp.sendEmail({
+        to: g.email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined,
+        subject: rellenar_(CONFIG.asuntoAviso, v),
+        htmlBody: plantillaEmail_('¡Tu pedido está listo!', '<p>' + esc_(rellenar_(CONFIG.mensajeAviso, v)) + '</p>')
+      });
+      g.filas.forEach(function (fila) { sh.getRange(fila, COL.avisado).setValue('Sí (' + hoy + ')'); });
+      enviados++;
+    } catch (e) { fallos++; console.error('Aviso pedido ' + g.pedido + ': ' + e); }
+  }
+  const quedan = orden.length - enviados - fallos;
+  ui.alert('Hecho: ' + enviados + ' email(s) enviado(s).' + (fallos ? ' ' + fallos + ' con error (revisa el email).' : '') +
+           (quedan > 0 ? ' Quedan ' + quedan + ' pedido(s) por el límite diario de Gmail: vuelve a pulsar el botón mañana.' : ''));
+}
+
+function rellenar_(plantilla, v) {
+  return plantilla.replace(/\{(\w+)\}/g, function (_, k) { return v[k] != null ? String(v[k]) : ''; });
+}
+// Diseño común de los emails (granate y dorado, como la web)
+/** Botón verde del correo para que el cliente comparta la web por WhatsApp (a una persona o a un grupo). */
+function botonWhatsapp_(textoCompartir, frase) {
+  const texto = textoCompartir || ('¡Ya puedes reservar la ropa del ' + CONFIG.grupo + '! Sudaderas y camisetas aquí: https://tinyurl.com/ropagrupojoven');
+  const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  return '<div style="text-align:center;margin:26px 0 8px;padding-top:18px;border-top:1px solid #eadfcf">' +
+    '<p style="margin:0 0 10px">' + (frase || '¿Conoces a alguien a quien le pueda gustar? Pásale la web:') + '</p>' +
+    '<a href="' + url + '" style="display:inline-block;background:#1fa855;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:13px 26px;border-radius:999px">Compartir por WhatsApp</a>' +
+    '</div>';
+}
+
+const LOGO_CORREO = 'https://jgarciavillar03-sudo.github.io/ropagrupojoven/logo-grupo-joven.png';
+function plantillaEmail_(titulo, cuerpo, conLogo) {
+  const contacto = CONFIG.emailAvisosEquipo ? '<br>Contacto: ' + esc_(CONFIG.emailAvisosEquipo) : '';
+  return '<div style="background:#f7f2ea;padding:20px 10px;font-family:Arial,Helvetica,sans-serif;color:#2a1a1d">' +
+    '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e6dccd">' +
+    '<div style="background:#5c0e1c;color:#fff;text-align:center;padding:22px 16px">' +
+    (conLogo
+      ? '<table role="presentation" style="margin:0 auto;border-collapse:collapse"><tr>' +
+        '<td style="padding-right:12px;vertical-align:middle"><img src="' + LOGO_CORREO + '" width="44" height="44" alt="Grupo Joven San Gonzalo" style="display:block;border:0"></td>' +
+        '<td style="vertical-align:middle;color:#d2b27a;letter-spacing:2px;font-size:14px;font-weight:bold;text-transform:uppercase">' + esc_(CONFIG.grupo) + '</td></tr></table>'
+      : '<div style="color:#d2b27a;letter-spacing:2px;font-size:12px;text-transform:uppercase">' + esc_(CONFIG.grupo) + '</div>') +
+    (titulo ? '<div style="font-family:Georgia,serif;font-style:italic;font-size:26px;margin-top:6px">' + esc_(titulo) + '</div>' : '') + '</div>' +
+    '<div style="padding:18px 20px;font-size:15px;line-height:1.5">' + cuerpo + '</div>' +
+    '<div style="border-top:1px solid #e6dccd;padding:14px 20px;font-size:12px;color:#6e5f61;text-align:center">' +
+    esc_(CONFIG.hermandad) + ' · Avda. de Coria nº 13, Sevilla' + contacto + '</div></div></div>';
+}
+function tablaEmail_(filas) {
+  return '<table style="width:100%;border-collapse:collapse;font-size:15px">' + filas.map(function (f) {
+    return '<tr><td style="padding:7px 0;color:#6e5f61;border-bottom:1px solid #f0e9dd;width:42%">' + f[0] +
+           '</td><td style="padding:7px 0;border-bottom:1px solid #f0e9dd">' + f[1] + '</td></tr>';
+  }).join('') + '</table>';
+}
+
+// --- utilidades ---
+function precioDe_(m, talla) {
+  return (talla.indexOf('Niño/a ') === 0 && m.precioNinos != null) ? m.precioNinos : m.precio;
+}
+function tallaTxt_(t) { return t.indexOf('Niño/a ') === 0 ? t.replace('Niño/a ', '') + ' (niño/a)' : t; }
+function tallasDe_(m) {
+  return (m.tallasNinos || []).map(function (t) { return 'Niño/a ' + t; }).concat(m.tallas);
+}
+function limpiar_(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+// Evita que un texto se interprete como fórmula en la hoja
+function seguro_(v) { return /^[=+\-@]/.test(v) ? "'" + v : v; }
+function esc_(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function normalizarMovil_(v) {
+  let d = String(v == null ? '' : v).replace(/[^\d+]/g, '');
+  if (d.indexOf('+34') === 0) d = d.slice(3);
+  else if (d.indexOf('0034') === 0) d = d.slice(4);
+  if (/^[6789]\d{8}$/.test(d)) return d;           // España
+  if (/^\+\d{8,15}$/.test(d)) return d;           // Extranjero con prefijo
+  return '';
+}
+
+// ---------------------------------------------------------------
+// HISTÓRICOS: al poner Entregado = Sí en Pedidos, la fila pasa sola a la
+// pestaña "Históricos" (y si allí se vuelve a poner No, regresa a Pedidos).
+// ---------------------------------------------------------------
+const HOJA_HISTORICOS = 'Históricos';
+
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sh = e.range.getSheet();
+  const nombre = sh.getName();
+  if (nombre !== HOJA_PEDIDOS && nombre !== HOJA_HISTORICOS) return;
+  // En Pedidos se revisa con cualquier cambio: si una vez falló el traslado, se arregla solo en el siguiente.
+  // En Históricos solo cuando se toca la columna Entregado.
+  if (nombre === HOJA_HISTORICOS && (e.range.getColumn() > COL.entregado || e.range.getLastColumn() < COL.entregado)) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return;
+  try {
+    const ss = sh.getParent();
+    if (nombre === HOJA_PEDIDOS) moverFilas_(sh, hojaHistoricos_(ss), true);
+    else moverFilas_(sh, ss.getSheetByName(HOJA_PEDIDOS), false);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// aHistorico = true: mueve las filas con Entregado = Sí. false: las que ya no lo tienen.
+function moverFilas_(origen, destino, aHistorico) {
+  const ultima = origen.getLastRow();
+  if (ultima < 2 || !destino) return 0;
+  const ancho = CABECERAS.length + (aHistorico ? 0 : 1);
+  const datos = origen.getRange(2, 1, ultima - 1, ancho).getValues();
+  const mover = [];
+  datos.forEach(function (f, i) {
+    if (!f[COL.pedido - 1]) return;
+    const entregado = esSi_(f[COL.entregado - 1]);
+    if (entregado === aHistorico) mover.push(i);
+  });
+  if (!mover.length) return 0;
+  const ahora = new Date();
+  const filas = mover.map(function (i) {
+    const f = datos[i].slice(0, CABECERAS.length);
+    return aHistorico ? f.concat([ahora]) : f;
+  });
+  destino.getRange(destino.getLastRow() + 1, 1, filas.length, filas[0].length).setValues(filas);
+  for (let k = mover.length - 1; k >= 0; k--) origen.deleteRow(mover[k] + 2);
+  return mover.length;
+}
+
+function hojaHistoricos_(ss) {
+  let hs = ss.getSheetByName(HOJA_HISTORICOS);
+  if (hs) return hs;
+  hs = ss.insertSheet(HOJA_HISTORICOS, ss.getSheets().length);
+  const cab = CABECERAS.concat(['Fecha entrega']);
+  hs.getRange(1, 1, 1, cab.length).setValues([cab])
+    .setFontWeight('bold').setBackground('#5c0e1c').setFontColor('#ffffff');
+  hs.setFrozenRows(1);
+  hs.setTabColor('#6e5f61');
+  hs.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
+  hs.getRange('R:R').setNumberFormat('dd/mm/yyyy hh:mm');
+  hs.getRange('D:D').setNumberFormat('@');
+  hs.getRange('J:K').setNumberFormat('#,##0.00 €');
+  hs.getRange('N2:O2000').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['No', 'Sí'], true).build());
+  hs.autoResizeColumns(1, cab.length);
+  return hs;
+}
+
+/**
+ * Ejecutar UNA vez: crea "Históricos", hace que la pestaña Resumen sume también
+ * lo entregado y pasa a Históricos lo que ya estuviera marcado como entregado.
+ */
+function prepararHistoricos() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  hojaHistoricos_(ss);
+  const rs = ss.getSheetByName(HOJA_RESUMEN);
+  let cambiadas = 0;
+  if (rs && rs.getLastRow() > 0) {
+    const rango = rs.getRange(1, 1, rs.getLastRow(), rs.getLastColumn());
+    const formulas = rango.getFormulas();
+    formulas.forEach(function (fila, i) {
+      fila.forEach(function (f, j) {
+        if (!f || f.indexOf('Pedidos!') === -1 || f.indexOf(HOJA_HISTORICOS) > -1) return;
+        const cuerpo = f.replace(/^=/, '');
+        rs.getRange(i + 1, j + 1).setFormula('=(' + cuerpo + ')+(' + cuerpo.replace(/Pedidos!/g, "'" + HOJA_HISTORICOS + "'!") + ')');
+        cambiadas++;
+      });
+    });
+  }
+  const movidas = moverFilas_(ss.getSheetByName(HOJA_PEDIDOS), hojaHistoricos_(ss), true);
+  console.log('Fórmulas del Resumen actualizadas: ' + cambiadas + '. Filas pasadas a Históricos: ' + movidas);
+}
+
+function esSi_(v) { return /^s[ií]/i.test(String(v == null ? '' : v).trim()); }
+
+/**
+ * Red de seguridad: mueve a Históricos todo lo que tenga Entregado = Sí y siga en Pedidos.
+ * Lo ejecuta un activador cada 10 minutos (Activadores del proyecto), además del onEdit y del onOpen.
+ */
+function moverEntregados() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return 0;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    return moverFilas_(ss.getSheetByName(HOJA_PEDIDOS), hojaHistoricos_(ss), true);
+  } finally {
+    lock.releaseLock();
+  }
+}
+function moverEntregadosMenu() {
+  const n = moverEntregados();
+  SpreadsheetApp.getUi().alert(n ? n + ' fila(s) pasada(s) a Históricos.' : 'No había nada entregado pendiente de mover.');
+}
+
+// ---------------------------------------------------------------
+// Tandas
+// ---------------------------------------------------------------
+/** Número de tanda (1, 2… y la última = después de Reyes) para una fecha. */
+function tandaDe_(fecha) {
+  const t = (fecha instanceof Date ? fecha : new Date(fecha)).getTime();
+  for (let i = 0; i < CONFIG.tandas.length; i++) {
+    if (t < new Date(CONFIG.tandas[i].fin).getTime()) return i + 1;
+  }
+  return CONFIG.tandas.length + 1;
+}
+function fraseTanda_(n) {
+  const t = CONFIG.tandas[n - 1];
+  return t ? t.frase : CONFIG.tandaDespues.frase;
+}
+/** Tanda de una fila de Pedidos: la columna Tanda, o si está vacía, la que toca por su fecha. */
+function tandaFila_(f) {
+  const n = parseInt(f[COL.tanda - 1], 10);
+  if (n >= 1) return n;
+  return f[COL.fecha - 1] instanceof Date ? tandaDe_(f[COL.fecha - 1]) : 1;
+}
+
+/**
+ * Ejecutar UNA vez: añade la columna "Tanda" en Pedidos e Históricos (rellena los pedidos
+ * que ya hay según su fecha) y añade al Resumen las unidades de cada tanda.
+ * No borra ni cambia ningún dato existente. Si algo no está como se espera, no toca nada.
+ */
+function prepararTandas() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const log = [];
+    const rellenar = function (sh) {
+      const n = sh.getLastRow() - 1;
+      if (n < 1) return 0;
+      const datos = sh.getRange(2, 1, n, CABECERAS.length - 1).getValues();
+      const col = datos.map(function (f) { return [f[COL.pedido - 1] ? tandaFila_(f) : '']; });
+      sh.getRange(2, COL.tanda, n, 1).setValues(col).setHorizontalAlignment('center');
+      return col.filter(function (c) { return c[0] !== ''; }).length;
+    };
+    const estilo = function (sh, color) {
+      sh.getRange(1, COL.tanda).setValue('Tanda').setFontWeight('bold').setBackground(color).setFontColor('#ffffff');
+    };
+
+    // 1. Pedidos
+    const ps = ss.getSheetByName(HOJA_PEDIDOS);
+    const cabP = String(ps.getRange(1, COL.tanda).getValue());
+    if (cabP === 'Tanda') log.push('Pedidos ya tenía Tanda');
+    else if (cabP === '' && ps.getLastColumn() <= CABECERAS.length - 1 && ps.getRange(1, COL.avisado).getValue() === 'Avisado') {
+      const color = ps.getRange(1, 1).getBackground();
+      estilo(ps, color);
+      log.push('Pedidos: ' + rellenar(ps) + ' filas con tanda');
+    } else throw new Error('Pedidos no tiene la forma esperada (columna Q ocupada): no se ha tocado nada.');
+
+    // 2. Históricos (tenía "Fecha entrega" en Q: se mete Tanda delante)
+    const hs = ss.getSheetByName(HOJA_HISTORICOS);
+    if (hs) {
+      const cabH = String(hs.getRange(1, COL.tanda).getValue());
+      if (cabH === 'Tanda') log.push('Históricos ya tenía Tanda');
+      else if (cabH === 'Fecha entrega' || cabH === '') {
+        if (cabH === 'Fecha entrega') hs.insertColumnBefore(COL.tanda);
+        estilo(hs, hs.getRange(1, 1).getBackground());
+        if (String(hs.getRange(1, COL.tanda + 1).getValue()) === '') hs.getRange(1, COL.tanda + 1).setValue('Fecha entrega').setFontWeight('bold').setBackground(hs.getRange(1, 1).getBackground()).setFontColor('#ffffff');
+        hs.getRange('R:R').setNumberFormat('dd/mm/yyyy hh:mm');
+        log.push('Históricos: ' + rellenar(hs) + ' filas con tanda');
+      } else throw new Error('Históricos no tiene la forma esperada: revisa la columna Q.');
+    }
+
+    // 3. Resumen: unidades por tanda al lado de cada prenda/talla
+    const rs = ss.getSheetByName(HOJA_RESUMEN);
+    if (rs && rs.getLastRow() > 1) {
+      const ultima = rs.getLastRow();
+      const cab = rs.getRange(1, 1, 1, Math.max(rs.getLastColumn(), 1)).getValues()[0];
+      if (cab.some(function (c) { return String(c).indexOf('tanda') > -1; })) log.push('Resumen ya tenía tandas');
+      else {
+        const c0 = rs.getLastColumn() + 1;
+        const nt = CONFIG.tandas.length + 1;
+        const titulos = CONFIG.tandas.map(function (t, i) { return 'Uds. ' + (i + 1) + 'ª tanda'; }).concat(['Uds. después de Reyes']);
+        rs.getRange(1, c0, 1, nt).setValues([titulos]).setFontWeight('bold').setBackground('#7b1426').setFontColor('#ffffff');
+        const formulas = rs.getRange(1, 3, ultima, 1).getFormulas();
+        const etiquetas = rs.getRange(1, 1, ultima, 1).getValues();
+        const hoja = function (h) { return h === HOJA_PEDIDOS ? h + '!' : "'" + h + "'!"; };
+        const suma = function (filtroFila, k) {
+          return [HOJA_PEDIDOS, HOJA_HISTORICOS].filter(function (h) { return h === HOJA_PEDIDOS || hs; }).map(function (h) {
+            const q = hoja(h);
+            return 'SUMIFS(' + q + 'I:I' + (filtroFila ? ',' + q + 'F:F,A' + filtroFila + ',' + q + 'H:H,B' + filtroFila : '') + ',' + q + 'Q:Q,' + k + ')';
+          }).join('+');
+        };
+        let filas = 0;
+        for (let i = 2; i <= ultima; i++) {
+          const esFila = formulas[i - 1][0].indexOf('SUMIFS(') > -1 && formulas[i - 1][0].indexOf('H:H') > -1;
+          const esTotal = String(etiquetas[i - 1][0]) === 'Total unidades';
+          if (!esFila && !esTotal) continue;
+          const f = [];
+          for (let k = 1; k <= nt; k++) f.push('=' + suma(esFila ? i : 0, k));
+          rs.getRange(i, c0, 1, nt).setFormulas([f]);
+          if (esTotal) rs.getRange(i, c0, 1, nt).setFontWeight('bold');
+          filas++;
+        }
+        rs.autoResizeColumns(c0, nt);
+        log.push('Resumen: ' + filas + ' filas con unidades por tanda');
+      }
+    }
+    console.log('OK tandas. ' + log.join(' · '));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------------------------------------------------------------
+// Recordatorio "¡Venga de frente!" antes de cerrar una tanda
+// ---------------------------------------------------------------
+const WEB_PUBLICA = 'https://tinyurl.com/ropagrupojoven';
+// Cuenta atrás animada (GIF de Sendtric, cuenta de Juan) para cada tanda. Si una tanda no tiene, sale el contador fijo.
+const CONTADOR_GIF = { 1: 'https://gen.sendtric.com/countdown/rd6lwnknep', 2: 'https://gen.sendtric.com/countdown/p0vcxg6nnq' };
+
+/** Construye el correo de recordatorio de la tanda abierta ahora mismo. */
+function correoRecordatorio_(nombre) {
+  const n = tandaDe_(new Date());
+  const t = CONFIG.tandas[n - 1];
+  if (!t) throw new Error('Ya no queda ninguna tanda abierta para Reyes: no tiene sentido mandar el recordatorio.');
+  const fin = new Date(t.fin).getTime() - 1000;
+  const seg = Math.max(0, Math.floor((fin - Date.now()) / 1000));
+  const d = Math.floor(seg / 86400), h = Math.floor(seg % 86400 / 3600), m = Math.floor(seg % 3600 / 60);
+  const queda = d >= 1 ? (d === 1 ? '1 día' : d + ' días') : (h >= 1 ? h + (h === 1 ? ' hora' : ' horas') : m + ' minutos');
+  const asunto = '⏰ ¡Que no se te escape! Quedan ' + queda + ' para cerrar ' + (n === 1 ? 'la 1ª tanda' : 'la última tanda para Reyes');
+
+  const caja = function (num, txt) {
+    return '<td style="padding:0 4px"><div style="background:#5c0e1c;border-radius:10px;padding:10px 0 8px;width:70px;text-align:center">' +
+      '<div style="color:#fff;font-size:28px;font-weight:bold;line-height:1">' + num + '</div>' +
+      '<div style="color:#d2b27a;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-top:4px">' + txt + '</div></div></td>';
+  };
+  const dos = function (x) { return (x < 10 ? '0' : '') + x; };
+  const contador =
+    '<div style="background:#d2b27a;border-radius:12px;padding:16px 10px;text-align:center;margin:18px 0">' +
+    '<div style="color:#5c0e1c;font-weight:bold;font-size:15px;margin-bottom:10px">' + esc_(t.franja) + ' · se cierra el ' + esc_(t.cierre) + ' a las 23:59</div>' +
+    (CONTADOR_GIF[n]
+      ? '<a href="' + WEB_PUBLICA + '"><img src="' + CONTADOR_GIF[n] + '" width="320" alt="Cuenta atrás: quedan ' + queda + '" style="display:block;margin:0 auto;width:320px;max-width:100%;height:auto;border:0;border-radius:8px"></a>'
+      : '<table role="presentation" style="margin:0 auto;border-collapse:collapse"><tr>' +
+        caja(d, d === 1 ? 'día' : 'días') + caja(dos(h), 'horas') + caja(dos(m), 'min') + '</tr></table>') +
+    '<div style="margin-top:14px"><a href="' + WEB_PUBLICA + '" style="display:inline-block;background:#5c0e1c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:11px 22px;border-radius:999px">Ver la cuenta atrás en directo</a></div>' +
+    '</div>';
+  const compartir = '¡Venga de frente! La ' + (n === 1 ? '1ª tanda' : 'última tanda para Reyes') + ' de ropa del ' + CONFIG.grupo +
+    ' se cierra el ' + t.cierre + ' a las 23:59. Sudaderas y camisetas aquí: ' + WEB_PUBLICA;
+  const cuerpo =
+    '<p>¡Hola' + (nombre ? ' ' + esc_(nombre) : '') + '! Gracias por reservar la ropa del Grupo Joven. ' +
+    '<b>Este ' + esc_(t.cierre) + ' a las 23:59 se cierra ' + (n === 1 ? 'la primera tanda' : 'la segunda tanda, la última para Reyes,') + ' de pedidos.</b></p>' +
+    contador +
+    '<p style="font-weight:bold;text-transform:uppercase;color:#7b1426;font-size:16px;text-align:center;margin:20px 0 4px">COMPARTE CON TUS FAMILIARES, AMIGOS Y TU ENTORNO PARA OBTENER LA ROPA LO ANTES POSIBLE</p>' +
+    botonWhatsapp_(compartir, 'Pásala por WhatsApp, a una persona o a tus grupos:') +
+    '<p style="font-size:12px;color:#6e5f61;margin-top:22px">Te escribimos porque hiciste un pedido en la web del Grupo Joven. Si no quieres recibir más avisos como este, responde a este correo con la palabra BAJA.</p>';
+  return { asunto: asunto, html: plantillaEmail_('', cuerpo, true), tanda: n };
+}
+
+/** Manda el recordatorio SOLO a tu propio correo, para verlo antes de enviarlo a nadie. */
+function probarRecordatorio() {
+  const yo = 'jgarciavillar03@gmail.com'; // cuenta dueña de la hoja
+  const c = correoRecordatorio_('Juan');
+  MailApp.sendEmail({ to: yo, name: CONFIG.remitente, subject: '[PRUEBA] ' + c.asunto, htmlBody: c.html });
+  console.log('Prueba enviada a ' + yo + ' · Asunto: ' + c.asunto);
+}
+
+/**
+ * Manda el recordatorio a cada email distinto de la pestaña Pedidos (uno por persona).
+ * No repite: recuerda a quién se le mandó en cada tanda. Pide confirmación antes de enviar.
+ */
+function enviarRecordatorio() {
+  const ui = SpreadsheetApp.getUi();
+  const c0 = correoRecordatorio_('');
+  const clave = 'recordatorioTanda' + c0.tanda;
+  const props = PropertiesService.getScriptProperties();
+  const hechos = JSON.parse(props.getProperty(clave) || '{}');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let datos = ss.getSheetByName(HOJA_PEDIDOS).getDataRange().getValues();
+  const hd = ss.getSheetByName(HOJA_DOMICILIO);
+  if (hd && hd.getLastRow() > 1) datos = datos.concat(hd.getRange(2, 1, hd.getLastRow() - 1, COL.email).getValues());
+  const gente = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const email = String(datos[i][COL.email - 1] || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || gente[email] || hechos[email]) continue;
+    gente[email] = String(datos[i][COL.nombre - 1] || '').trim().split(' ')[0];
+    orden.push(email);
+  }
+  if (!orden.length) { ui.alert('No hay nadie nuevo a quien mandar el recordatorio de esta tanda (ya se le mandó a todos).'); return; }
+  const cupo = MailApp.getRemainingDailyQuota();
+  const ok = ui.alert('Recordatorio «¡Que no se te escape!»',
+    'Se enviará a ' + orden.length + ' persona(s) de las pestañas Pedidos y DOMICILIO (un correo por persona).\n' +
+    'Asunto: ' + c0.asunto + '\nHoy quedan ' + cupo + ' emails disponibles. ¿Enviar ahora?', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  let enviados = 0, fallos = 0;
+  for (let k = 0; k < orden.length; k++) {
+    if (MailApp.getRemainingDailyQuota() < 1) break;
+    const email = orden[k];
+    try {
+      const c = correoRecordatorio_(gente[email]);
+      MailApp.sendEmail({ to: email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined, subject: c.asunto, htmlBody: c.html });
+      hechos[email] = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM HH:mm');
+      enviados++;
+    } catch (e) { fallos++; console.error('Recordatorio ' + email + ': ' + e); }
+  }
+  props.setProperty(clave, JSON.stringify(hechos));
+  const quedan = orden.length - enviados - fallos;
+  ui.alert('Hecho: ' + enviados + ' recordatorio(s) enviado(s).' + (fallos ? ' ' + fallos + ' con error.' : '') +
+    (quedan > 0 ? ' Faltan ' + quedan + ' por el límite diario de Gmail: vuelve a pulsar el botón mañana.' : ''));
+}
+
+// ---------------------------------------------------------------
+// Envío a domicilio
+// ---------------------------------------------------------------
+/** Provincia a partir del código postal. Devuelve '' si no es de la península. */
+function provinciaDeCp_(cp) {
+  const P = ['', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', '', 'Barcelona', 'Burgos', 'Cáceres',
+    'Cádiz', 'Castellón', 'Ciudad Real', 'Córdoba', 'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Gipuzkoa',
+    'Huelva', 'Huesca', 'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia',
+    'Navarra', 'Ourense', 'Asturias', 'Palencia', '', 'Pontevedra', 'Salamanca', '', 'Cantabria', 'Segovia',
+    'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Bizkaia', 'Zamora', 'Zaragoza'];
+  const n = parseInt(String(cp).slice(0, 2), 10);
+  return /^\d{5}$/.test(String(cp)) && n >= 1 && n <= 50 ? P[n] : '';
+}
+
+/** Pestaña DOMICILIO (se crea sola con el primer pedido a domicilio). */
+function hojaDomicilio_(ss) {
+  let hd = ss.getSheetByName(HOJA_DOMICILIO);
+  if (hd) return hd;
+  const pos = ss.getSheetByName(HOJA_PEDIDOS) ? ss.getSheetByName(HOJA_PEDIDOS).getIndex() : ss.getSheets().length;
+  hd = ss.insertSheet(HOJA_DOMICILIO, pos);
+  const cab = CABECERAS.slice();
+  cab[13] = 'Bizum recibido'; cab[14] = 'Enviado'; cab[15] = 'Avisado envío';
+  const todo = cab.concat(CAB_DOMICILIO_EXTRA);
+  hd.getRange(1, 1, 1, todo.length).setValues([todo]).setFontWeight('bold').setBackground('#1f4e79').setFontColor('#ffffff');
+  hd.setFrozenRows(1);
+  hd.setTabColor('#1f4e79');
+  hd.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
+  hd.getRange('D:D').setNumberFormat('@');
+  hd.getRange('U:U').setNumberFormat('@');
+  hd.getRange('J:K').setNumberFormat('#,##0.00 €');
+  hd.getRange('R:S').setNumberFormat('#,##0.00 €');
+  hd.getRange('N2:O2000').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['No', 'Sí'], true).build());
+  // Bizum recibido = Sí se pinta en verde; Bizum pendiente en naranja
+  const reglas = hd.getConditionalFormatRules();
+  reglas.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Sí').setBackground('#d9ead3').setRanges([hd.getRange('N2:O2000')]).build());
+  reglas.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('No').setBackground('#fce5cd').setRanges([hd.getRange('N2:N2000')]).build());
+  hd.setConditionalFormatRules(reglas);
+  hd.autoResizeColumns(1, todo.length);
+  return hd;
+}
+
+/**
+ * Ejecutar UNA vez: crea la pestaña DOMICILIO (si no está) y hace que el Resumen
+ * sume también sus prendas. No borra ni cambia ningún dato. Repetirla no duplica nada.
+ */
+function prepararDomicilio() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  hojaDomicilio_(ss);
+  const rs = ss.getSheetByName(HOJA_RESUMEN);
+  let cambiadas = 0;
+  if (rs && rs.getLastRow() > 0) {
+    const formulas = rs.getRange(1, 1, rs.getLastRow(), rs.getLastColumn()).getFormulas();
+    formulas.forEach(function (fila, i) {
+      fila.forEach(function (f, j) {
+        if (!f || f.indexOf('Pedidos!') === -1 || f.indexOf(HOJA_DOMICILIO + '!') > -1) return;
+        const extra = terminosPedidos_(f.replace(/^=/, '')).map(function (t) { return soloPagado_(t.replace(/Pedidos!/g, HOJA_DOMICILIO + '!'), sepFormulas_()); });
+        if (!extra.length) return;
+        rs.getRange(i + 1, j + 1).setFormula(f + '+' + extra.join('+'));
+        cambiadas++;
+      });
+    });
+  }
+  console.log('OK domicilio. Fórmulas del Resumen que ahora suman DOMICILIO: ' + cambiadas);
+}
+
+/** Añade a un trozo SUMIFS/COUNTIFS de DOMICILIO la condición Bizum recibido (col. N) = Sí. */
+/** Separador de argumentos en las fórmulas según la configuración regional de la hoja (España: ;). */
+function sepFormulas_() {
+  const loc = String(SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetLocale() || '');
+  return /^(en|ja|zh|ko|th|he|hi)/.test(loc) ? ',' : ';';
+}
+
+function soloPagado_(t, sep) {
+  sep = sep || ';';  // la hoja está en configuración de España: las fórmulas usan ;
+  const D = HOJA_DOMICILIO + '!';
+  if (t.indexOf(D + 'N:N') > -1) return t;
+  // Totales: SUM(DOMICILIO!X:X) y COUNTA(DOMICILIO!B:B)-1
+  let r = t.replace(new RegExp('\\bSUM\\(' + D + '([A-Z]+:[A-Z]+)\\)'), 'SUMIFS(' + D + '$1' + sep + D + 'N:N' + sep + '"Sí")')
+           .replace(new RegExp('COUNTA\\(' + D + 'B:B\\)-1'), 'COUNTIFS(' + D + 'N:N' + sep + '"Sí")');
+  if (r !== t) return r;
+  const m = /(SUMIFS|COUNTIFS)\(/i.exec(t);
+  if (!m) return t;
+  let nivel = 0, comillas = false;
+  for (let k = m.index + m[0].length - 1; k < t.length; k++) {
+    const c = t[k];
+    if (c === '"') comillas = !comillas;
+    if (comillas) continue;
+    if (c === '(') nivel++;
+    if (c === ')' && --nivel === 0) return t.slice(0, k) + sep + D + 'N:N' + sep + '"Sí"' + t.slice(k);
+  }
+  return t;
+}
+
+/**
+ * Ejecutar UNA vez: el Resumen solo cuenta los pedidos a domicilio con Bizum recibido = Sí.
+ * Repetirla no duplica nada.
+ */
+function soloDomicilioPagado() {
+  const rs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_RESUMEN);
+  let cambiadas = 0;
+  const formulas = rs.getRange(1, 1, rs.getLastRow(), rs.getLastColumn()).getFormulas();
+  formulas.forEach(function (fila, i) {
+    fila.forEach(function (f, j) {
+      if (!f || f.indexOf(HOJA_DOMICILIO + '!') === -1) return;
+      const sep = sepFormulas_();
+      // Arreglo: versiones anteriores metían "," en fórmulas que usan ";" (error de análisis)
+      if (sep === ';') f = f.replace(/,(DOMICILIO!N:N),"Sí"/g, ';$1;"Sí"').replace(/(DOMICILIO![A-Z]+:[A-Z]+),(DOMICILIO!N:N)/g, '$1;$2').replace(/\((DOMICILIO!N:N),"Sí"\)/g, '($1;"Sí")');
+      const trozos = partirSuma_(f.replace(/^=/, ''));
+      const nueva = '=' + trozos.map(function (t) { return t.indexOf(HOJA_DOMICILIO + '!') > -1 ? soloPagado_(t, sep) : t; }).join('+');
+      if (nueva !== fila[j]) { rs.getRange(i + 1, j + 1).setFormula(nueva); cambiadas++; }
+    });
+  });
+  console.log('OK. Fórmulas del Resumen que ahora solo cuentan DOMICILIO pagado: ' + cambiadas);
+}
+
+/**
+ * Rehace TODAS las fórmulas del Resumen desde cero (mismo separador en todas).
+ * Suma Pedidos + Históricos + DOMICILIO (DOMICILIO solo con Bizum recibido = Sí).
+ * No toca datos, solo fórmulas. Se puede repetir sin problema.
+ */
+function reconstruirResumen() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const rs = ss.getSheetByName(HOJA_RESUMEN);
+  const S = sepFormulas_();
+  const hojas = [HOJA_PEDIDOS + '!', "'" + HOJA_HISTORICOS + "'!", HOJA_DOMICILIO + '!'].filter(function (q, i) {
+    return i === 0 || ss.getSheetByName(i === 1 ? HOJA_HISTORICOS : HOJA_DOMICILIO);
+  });
+  const esDom = function (q) { return q === HOJA_DOMICILIO + '!'; };
+  // SUMIFS(col) con condiciones [[colCond, valor], ...] en las tres hojas
+  const suma = function (col, conds) {
+    return '=' + hojas.map(function (q) {
+      const c = conds.concat(esDom(q) ? [['N', '"Sí"']] : []);
+      if (!c.length) return '(SUM(' + q + col + ':' + col + '))';
+      return '(SUMIFS(' + q + col + ':' + col + c.map(function (x) { return S + q + x[0] + ':' + x[0] + S + x[1]; }).join('') + '))';
+    }).join('+');
+  };
+  const ult = rs.getLastRow(), ncol = rs.getLastColumn();
+  const cab = rs.getRange(1, 1, 1, ncol).getValues()[0].map(String);
+  const datos = rs.getRange(1, 1, ult, 2).getValues();
+  const colTanda = [];
+  cab.forEach(function (c, j) {
+    const m = /^Uds\. (\d)ª tanda$/.exec(c);
+    if (m) colTanda.push([j + 1, m[1]]);
+    else if (/después de Reyes/.test(c)) colTanda.push([j + 1, String(CONFIG.tandas.length + 1)]);
+  });
+  let n = 0;
+  for (let i = 2; i <= ult; i++) {
+    const a = String(datos[i - 1][0]), b = String(datos[i - 1][1]);
+    if (a && b) {
+      const f = [['F', 'A' + i], ['H', 'B' + i]];
+      rs.getRange(i, 3).setFormula(suma('I', f));
+      rs.getRange(i, 4).setFormula(suma('K', f));
+      colTanda.forEach(function (t) { rs.getRange(i, t[0]).setFormula(suma('I', f.concat([['Q', t[1]]]))); });
+      n++;
+    } else if (a === 'Total unidades') {
+      rs.getRange(i, 3).setFormula(suma('I', []));
+      colTanda.forEach(function (t) { rs.getRange(i, t[0]).setFormula(suma('I', [['Q', t[1]]])); });
+    } else if (a === 'Total pedidos') {
+      rs.getRange(i, 3).setFormula('=' + hojas.map(function (q) {
+        return esDom(q) ? '(COUNTIFS(' + q + 'N:N' + S + '"Sí"))' : '(COUNTA(' + q + 'B:B)-1)';
+      }).join('+'));
+    } else if (a === 'Importe total (€)') {
+      rs.getRange(i, 3).setFormula(suma('K', []));
+    } else if (a === 'Importe cobrado (€)') {
+      rs.getRange(i, 3).setFormula('=' + hojas.map(function (q) {
+        return '(SUMIFS(' + q + 'K:K' + S + q + 'N:N' + S + '"Sí"))';
+      }).join('+'));
+    }
+  }
+  SpreadsheetApp.flush();
+  const v = rs.getRange(1, 1, ult, ncol).getDisplayValues();
+  let errores = 0;
+  v.forEach(function (fila) { fila.forEach(function (x) { if (/^#/.test(x)) errores++; }); });
+  console.log('Resumen rehecho: ' + n + ' prendas/tallas. Celdas con error: ' + errores + '. Separador: ' + S);
+}
+
+/**
+ * Pone en el Resumen una fila por cada prenda/talla de CONFIG (en su sitio) y quita
+ * las filas de tallas que ya no existen SOLO si no tienen ninguna unidad pedida.
+ * Después rehace las fórmulas. Se puede repetir sin problema.
+ */
+/** Cuántas líneas de pedido (Pedidos, Históricos o DOMICILIO, pagadas o no) tienen esa prenda y talla. */
+function lineasConTalla_(prenda, talla) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let n = 0;
+  [HOJA_PEDIDOS, HOJA_HISTORICOS, HOJA_DOMICILIO].forEach(function (h) {
+    const sh = ss.getSheetByName(h);
+    if (!sh || sh.getLastRow() < 2) return;
+    sh.getRange(2, COL.prenda, sh.getLastRow() - 1, COL.talla - COL.prenda + 1).getValues().forEach(function (f) {
+      if (f[0] === prenda && String(f[COL.talla - COL.prenda]) === talla) n++;
+    });
+  });
+  return n;
+}
+
+function sincronizarTallasResumen() {
+  const rs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_RESUMEN);
+  const log = [];
+  CONFIG.modelos.forEach(function (m) {
+    const tallas = tallasDe_(m);
+    tallas.forEach(function (t, k) {
+      const filas = rs.getRange(1, 1, rs.getLastRow(), 2).getValues();
+      if (filas.some(function (f) { return f[0] === m.nombre && String(f[1]) === t; })) return;
+      // Insertar detrás de la talla anterior de esa prenda (o detrás de la última fila de la prenda)
+      let despues = -1;
+      for (let j = k - 1; j >= 0 && despues < 0; j--) {
+        filas.forEach(function (f, i) { if (f[0] === m.nombre && String(f[1]) === tallas[j]) despues = i + 1; });
+      }
+      if (despues < 0) filas.forEach(function (f, i) { if (f[0] === m.nombre) despues = i + 1; });
+      if (despues < 0) { log.push('No encuentro ' + m.nombre + ' en el Resumen'); return; }
+      rs.insertRowAfter(despues);
+      rs.getRange(despues + 1, 1, 1, 2).setValues([[m.nombre, t]]);
+      log.push('Añadida ' + m.nombre + ' ' + t);
+    });
+  });
+  reconstruirResumen();
+  SpreadsheetApp.flush();
+  const datos = rs.getRange(1, 1, rs.getLastRow(), 3).getValues();
+  for (let i = datos.length - 1; i >= 1; i--) {
+    const m = CONFIG.modelos.filter(function (x) { return x.nombre === datos[i][0]; })[0];
+    if (!m || !datos[i][1] || tallasDe_(m).indexOf(String(datos[i][1])) > -1) continue;
+    const usadas = lineasConTalla_(datos[i][0], String(datos[i][1]));
+    if (!usadas) { rs.deleteRow(i + 1); log.push('Quitada ' + datos[i][0] + ' ' + datos[i][1] + ' (sin pedidos)'); }
+    else log.push('Se queda ' + datos[i][0] + ' ' + datos[i][1] + ': hay ' + usadas + ' línea(s) con esa talla');
+  }
+  reconstruirResumen();
+  console.log(log.join(' · ') || 'Nada que cambiar');
+}
+
+/** Trozos de una fórmula (separados por + fuera de paréntesis) que leen de Pedidos y no de otra hoja. */
+function terminosPedidos_(cuerpo) {
+  return partirSuma_(cuerpo).filter(function (t) { return t.indexOf('Pedidos!') > -1 && t.indexOf(HOJA_HISTORICOS) === -1; });
+}
+function partirSuma_(cuerpo) {
+  const trozos = []; let nivel = 0, comillas = false, actual = '';
+  for (let k = 0; k < cuerpo.length; k++) {
+    const c = cuerpo[k];
+    if (c === '"' ) comillas = !comillas;
+    if (!comillas && c === '(') nivel++;
+    if (!comillas && c === ')') nivel--;
+    if (!comillas && nivel === 0 && c === '+') { trozos.push(actual); actual = ''; continue; }
+    actual += c;
+  }
+  trozos.push(actual);
+  return trozos;
+}
+
+/** Botón "Avisar envíos": correo "va de camino" a los pedidos de DOMICILIO con Enviado = Sí que aún no se avisaron. */
+function avisarEnvios() {
+  const ui = SpreadsheetApp.getUi();
+  const hd = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_DOMICILIO);
+  if (!hd || hd.getLastRow() < 2) { ui.alert('Todavía no hay pedidos a domicilio.'); return; }
+  const datos = hd.getRange(1, 1, hd.getLastRow(), CABECERAS.length + CAB_DOMICILIO_EXTRA.length).getValues();
+  const grupos = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i], num = f[COL.pedido - 1];
+    if (!num || !esSi_(f[COL.entregado - 1]) || String(f[COL.avisado - 1]).indexOf('Sí') === 0) continue;
+    const clave = num + '|' + String(f[COL.email - 1]).toLowerCase();
+    if (!grupos[clave]) { grupos[clave] = { filas: [], email: String(f[COL.email - 1]), nombre: String(f[COL.nombre - 1]), pedido: num }; orden.push(clave); }
+    grupos[clave].filas.push(i + 1);
+  }
+  if (!orden.length) { ui.alert('No hay envíos pendientes de avisar. Pon "Enviado" = Sí en la pestaña DOMICILIO a los que ya han salido.'); return; }
+  const ok = ui.alert('Avisar envíos', 'Se enviará el correo "tu pedido va de camino" a ' + orden.length + ' pedido(s). Hoy quedan ' +
+    MailApp.getRemainingDailyQuota() + ' emails disponibles. ¿Enviar ahora?', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  let enviados = 0, fallos = 0;
+  const hoy = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM/yyyy HH:mm');
+  for (let k = 0; k < orden.length; k++) {
+    if (MailApp.getRemainingDailyQuota() < 1) break;
+    const g = grupos[orden[k]];
+    const f0 = datos[g.filas[0] - 1];
+    const dirTxt = esc_(f0[19]) + ', ' + esc_(String(f0[20]) + ' ' + f0[21] + ' (' + f0[22] + ')');
+    const prendas = g.filas.map(function (fila) {
+      const f = datos[fila - 1];
+      return '<li>' + f[COL.cantidad - 1] + ' × ' + esc_(f[COL.prenda - 1]) + ' (talla ' + esc_(tallaTxt_(String(f[COL.talla - 1]))) + ')</li>';
+    }).join('');
+    try {
+      MailApp.sendEmail({
+        to: g.email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined,
+        subject: 'Tu pedido ' + g.pedido + ' va de camino · ' + CONFIG.grupo,
+        htmlBody: plantillaEmail_('¡Tu pedido va de camino!',
+          '<p>¡Hola ' + esc_(g.nombre.split(' ')[0]) + '! Tu pedido <b>' + esc_(g.pedido) + '</b> ya ha salido hacia tu casa:</p><ul>' + prendas + '</ul>' +
+          '<p><b>Dirección de envío:</b> ' + dirTxt + '</p>' +
+          '<p>Si en unos días no te ha llegado, responde a este correo con tu número de pedido. ¡Gracias por apoyar al Grupo Joven!</p>')
+      });
+      g.filas.forEach(function (fila) { hd.getRange(fila, COL.avisado).setValue('Sí (' + hoy + ')'); });
+      enviados++;
+    } catch (e) { fallos++; console.error('Aviso envío ' + g.pedido + ': ' + e); }
+  }
+  ui.alert('Hecho: ' + enviados + ' aviso(s) de envío.' + (fallos ? ' ' + fallos + ' con error.' : ''));
+}
