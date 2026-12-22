@@ -1,0 +1,114 @@
+// ---------------------------------------------------------------
+// AVISO «ESTA SEMANA NO HAY REPARTO» (Navidad) · solo 1ª tanda
+// ---------------------------------------------------------------
+// Va a quien tiene pedidos de la 1ª tanda en Pedidos (recogida) sin entregar. Un correo por persona,
+// solo texto (lo que menos cae en spam), 3 s entre correos, y no se repite (propiedad avisoNavidadHechos).
+const CLAVE_AVISO_NAVIDAD = 'avisoNavidadHechos';
+const TANDA_AVISO_NAVIDAD = 1;
+
+function correoAvisoNavidad_(nombre, pedidos) {
+  const lista = pedidos.map(function (p) { return '- Pedido ' + p; }).join('\n');
+  return {
+    asunto: (nombre ? nombre + ', esta' : 'Esta') + ' semana no hay reparto de ropa del Grupo Joven',
+    texto:
+      '¡Hola' + (nombre ? ' ' + nombre : '') + '!\n\n' +
+      'Te escribimos para avisarte de que esta semana no habrá reparto de ropa en la Casa Hermandad por las fiestas de Navidad.\n\n' +
+      'Tu pedido sigue guardado y esperándote:\n' + lista + '\n\n' +
+      'Te avisaremos por correo en cuanto volvamos a repartir, con los días y el horario.\n\n' +
+      'Cualquier duda, responde a este correo.\n\n' +
+      '¡Feliz Navidad y gracias por apoyar al Grupo Joven!\n' +
+      CONFIG.grupo + '\n' + CONFIG.hermandad
+  };
+}
+
+/** A quién va: emails con algún pedido de la 1ª tanda en Pedidos que no esté entregado. */
+function genteAvisoNavidad_() {
+  const datos = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_PEDIDOS).getDataRange().getValues();
+  const gente = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i];
+    const num = String(f[COL.pedido - 1] || '').trim();
+    const email = String(f[COL.email - 1] || '').trim().toLowerCase();
+    if (!num || !emailValido_(email) || esSi_(f[COL.entregado - 1]) || tandaFila_(f) !== TANDA_AVISO_NAVIDAD) continue;
+    if (!gente[email]) { gente[email] = { nombre: String(f[COL.nombre - 1] || '').trim().split(' ')[0], pedidos: [] }; orden.push(email); }
+    if (gente[email].pedidos.indexOf(num) === -1) gente[email].pedidos.push(num);
+  }
+  return { gente: gente, orden: orden };
+}
+
+function avisoNavidad() {
+  const ui = SpreadsheetApp.getUi();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(2000)) { ui.alert('Ya se están enviando correos ahora mismo. Espera a que termine.'); return; }
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const hechos = JSON.parse(props.getProperty(CLAVE_AVISO_NAVIDAD) || '{}');
+    const g = genteAvisoNavidad_();
+    const faltan = g.orden.filter(function (e) { return !hechos[e]; });
+    const nPed = g.orden.reduce(function (s, e) { return s + g.gente[e].pedidos.length; }, 0);
+    if (!faltan.length) { ui.alert('No queda nadie', 'Ya se le mandó este aviso a todos (' + g.orden.length + ' personas).', ui.ButtonSet.OK); return; }
+    const cupo = MailApp.getRemainingDailyQuota();
+    const ok = ui.alert('Aviso: esta semana no hay reparto',
+      'Se enviará a ' + faltan.length + ' persona(s) de la ' + TANDA_AVISO_NAVIDAD + 'ª tanda que aún no han recogido (' + nPed + ' pedidos sin entregar; un correo por persona, solo texto).\n' +
+      (g.orden.length > faltan.length ? 'A ' + (g.orden.length - faltan.length) + ' ya se les mandó: no se repite.\n' : '') +
+      'Correos que Gmail deja enviar hoy: ' + cupo + '.' +
+      (cupo < faltan.length ? '\nNo llegan para todos: el resto, al pulsar otra vez mañana.' : '') +
+      '\nTarda unos segundos por correo para no parecer spam.\n\n¿Enviar ahora?', ui.ButtonSet.YES_NO);
+    if (ok !== ui.Button.YES) return;
+    const inicio = Date.now();
+    let enviados = 0, motivo = '';
+    const fallos = [];
+    for (let k = 0; k < faltan.length; k++) {
+      if (Date.now() - inicio > 5 * 60 * 1000) { motivo = 'Se agotó el tiempo: vuelve a pulsar el botón ahora y seguirá por donde iba.'; break; }
+      if (MailApp.getRemainingDailyQuota() < 1) { motivo = 'Gmail no deja enviar más hoy: pulsa el botón mañana y seguirá por donde iba.'; break; }
+      const email = faltan[k], p = g.gente[email];
+      const c = correoAvisoNavidad_(p.nombre, p.pedidos);
+      try {
+        MailApp.sendEmail({ to: email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined, subject: c.asunto, body: c.texto });
+        hechos[email] = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM HH:mm');
+        props.setProperty(CLAVE_AVISO_NAVIDAD, JSON.stringify(hechos));
+        enviados++;
+        Utilities.sleep(3000);
+      } catch (e) {
+        const msg = String(e && e.message || e);
+        if (/limit|cuota|quota|too many/i.test(msg)) { motivo = 'Gmail no deja enviar más hoy: pulsa el botón mañana y seguirá por donde iba.'; break; }
+        fallos.push(email);
+        console.error('Aviso Navidad ' + email + ': ' + msg);
+      }
+    }
+    const quedan = genteAvisoNavidad_().orden.filter(function (e) { return !hechos[e]; });
+    let txt = 'Enviados ahora: ' + enviados + '.\n';
+    txt += quedan.length ? 'Quedan ' + quedan.length + ' por enviar.' + (motivo ? '\n' + motivo : '') +
+                           (fallos.length ? '\nCon error (revisa el email en Pedidos): ' + fallos.join(', ') : '')
+                         : '✔ Ya lo tienen todos.';
+    console.log('Aviso Navidad: ' + txt.replace(/\n/g, ' '));
+    ui.alert('Aviso: esta semana no hay reparto', txt, ui.ButtonSet.OK);
+  } finally { lock.releaseLock(); }
+}
+
+/** Solo informa (no envía): a cuántas personas y pedidos iría. */
+function revisarAvisoNavidad() {
+  const g = genteAvisoNavidad_();
+  const hechos = JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAVE_AVISO_NAVIDAD) || '{}');
+  console.log('Aviso Navidad: ' + g.orden.length + ' personas, ' +
+    g.orden.reduce(function (s, e) { return s + g.gente[e].pedidos.length; }, 0) + ' pedidos de la 1ª tanda sin entregar. Ya enviados: ' +
+    Object.keys(hechos).length + '. Cupo Gmail hoy: ' + MailApp.getRemainingDailyQuota());
+}
+
+/** Pone el botón en la pestaña Avisos (debajo del de spam). Se puede repetir. */
+function ponerBotonNavidad() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Avisos');
+  sh.getImages().forEach(function (i) { if (i.getScript() === 'avisoNavidad') i.remove(); });
+  const f0 = 34;
+  sh.setRowHeight(f0, 30); sh.setRowHeight(f0 + 1, 44); sh.setRowHeight(f0 + 2, 60); sh.setRowHeight(f0 + 3, 86);
+  sh.getRange(f0 + 1, 2).setValue('Esta semana no hay reparto (Navidad)')
+    .setFontSize(18).setFontWeight('bold').setFontColor('#7b1426').setFontFamily('Georgia').setVerticalAlignment('middle');
+  sh.getRange(f0 + 2, 2, 1, 3).merge().setValue('Solo 1ª tanda. Avisa por correo (solo texto, uno por persona) a quien tiene pedidos de la 1ª tanda sin recoger ' +
+    'de que esta semana no hay reparto por Navidad y que le avisaremos cuando volvamos a repartir. Nunca se repite.')
+    .setWrap(true).setFontColor('#6e5f61').setVerticalAlignment('top');
+  const blob = UrlFetchApp.fetch('https://jgarciavillar03-sudo.github.io/ropagrupojoven/boton-navidad.png').getBlob().setName('navidad.png');
+  const img = sh.insertImage(blob, 2, f0 + 3, 4, 6);
+  img.setWidth(370).setHeight(Math.round(370 * 150 / 720));
+  img.assignScript('avisoNavidad');
+  sh.getRange(f0 + 3, 4).setValue('Pulsa para ver a cuántos va').setVerticalAlignment('middle').setFontColor('#7b1426').setFontWeight('bold');
+}
