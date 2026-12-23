@@ -1,0 +1,129 @@
+// ---------------------------------------------------------------
+// AVISO «VOLVEMOS A REPARTIR» (martes 29 y miércoles 30 de diciembre de 2026)
+// ---------------------------------------------------------------
+// Va a quien tiene pedidos de recogida sin entregar de las tandas de TANDAS_AVISO_VUELTA. Un correo por persona,
+// solo texto (lo que menos cae en spam), 3 s entre correos, y no se repite (propiedad avisoVueltaHechos).
+const CLAVE_AVISO_VUELTA = 'avisoVueltaHechos';
+const TANDAS_AVISO_VUELTA = [1];  // para incluir también la 2ª tanda: [1, 2]
+const FIN_AVISO_VUELTA = '2026-12-30T21:00:00+01:00';  // después de esta hora el botón ya no envía
+
+function nombreTandasVuelta_() {
+  return TANDAS_AVISO_VUELTA.map(function (t) { return t + 'ª'; }).join(' y ') + ' tanda';
+}
+
+function correoAvisoVuelta_(nombre, pedidos, ahora) {
+  const lista = pedidos.map(function (p) { return '- Pedido ' + p; }).join('\n');
+  // La semana del reparto empieza el lunes 28: desde entonces es «esta semana»
+  const semana = ahora.getTime() < new Date('2026-12-28T00:00:00+01:00').getTime() ? 'la semana que viene' : 'esta semana';
+  return {
+    asunto: (nombre ? nombre + ', recoge' : 'Recoge') + ' tu ropa del Grupo Joven el martes 29 o el miércoles 30',
+    texto:
+      '¡Hola' + (nombre ? ' ' + nombre : '') + '!\n\n' +
+      'Te escribimos para avisarte de que ' + semana + ' continuamos con la recogida de ropa en la Casa Hermandad:\n\n' +
+      '- Martes 29 de diciembre, de 19:00 a 21:00\n' +
+      '- Miércoles 30 de diciembre, de 19:00 a 21:00\n\n' +
+      'IMPORTANTE: es la última semana de entrega antes de Reyes Magos. Estos son los dos únicos días en los que entregaremos ropa durante las Navidades.\n\n' +
+      'Tienes pendiente de recoger:\n' + lista + '\n\n' +
+      'Te esperamos en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo.\n\n' +
+      'Cualquier duda, responde a este correo.\n\n' +
+      '¡Felices fiestas y gracias por apoyar al Grupo Joven!\n' +
+      CONFIG.grupo + '\n' + CONFIG.hermandad
+  };
+}
+
+/** A quién va: emails con algún pedido de esas tandas en Pedidos que no esté entregado. */
+function genteAvisoVuelta_() {
+  const datos = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_PEDIDOS).getDataRange().getValues();
+  const gente = {}, orden = [];
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i];
+    const num = String(f[COL.pedido - 1] || '').trim();
+    const email = String(f[COL.email - 1] || '').trim().toLowerCase();
+    if (!num || !emailValido_(email) || esSi_(f[COL.entregado - 1]) || TANDAS_AVISO_VUELTA.indexOf(tandaFila_(f)) === -1) continue;
+    if (!gente[email]) { gente[email] = { nombre: String(f[COL.nombre - 1] || '').trim().split(' ')[0], pedidos: [] }; orden.push(email); }
+    if (gente[email].pedidos.indexOf(num) === -1) gente[email].pedidos.push(num);
+  }
+  return { gente: gente, orden: orden };
+}
+
+function avisoVuelta() {
+  const ui = SpreadsheetApp.getUi();
+  if (Date.now() > new Date(FIN_AVISO_VUELTA).getTime()) { ui.alert('Este aviso ya ha caducado', 'Era para el reparto del 29 y 30 de diciembre. No se ha enviado nada.', ui.ButtonSet.OK); return; }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(2000)) { ui.alert('Ya se están enviando correos ahora mismo. Espera a que termine.'); return; }
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const hechos = JSON.parse(props.getProperty(CLAVE_AVISO_VUELTA) || '{}');
+    const g = genteAvisoVuelta_();
+    const faltan = g.orden.filter(function (e) { return !hechos[e]; });
+    const nPed = g.orden.reduce(function (s, e) { return s + g.gente[e].pedidos.length; }, 0);
+    if (!faltan.length) { ui.alert('No queda nadie', 'Ya se le mandó este aviso a todos (' + g.orden.length + ' personas).', ui.ButtonSet.OK); return; }
+    const cupo = MailApp.getRemainingDailyQuota();
+    const ok = ui.alert('Aviso: volvemos a repartir (29 y 30 de diciembre)',
+      'Se enviará a ' + faltan.length + ' persona(s) de la ' + nombreTandasVuelta_() + ' que aún no han recogido (' + nPed + ' pedidos sin entregar; un correo por persona, solo texto).\n' +
+      (g.orden.length > faltan.length ? 'A ' + (g.orden.length - faltan.length) + ' ya se les mandó: no se repite.\n' : '') +
+      'Correos que Gmail deja enviar hoy: ' + cupo + '.' +
+      (cupo < faltan.length ? '\nNo llegan para todos: el resto, al pulsar otra vez mañana.' : '') +
+      '\nTarda unos segundos por correo para no parecer spam.\n\n¿Enviar ahora?', ui.ButtonSet.YES_NO);
+    if (ok !== ui.Button.YES) return;
+    const inicio = Date.now();
+    let enviados = 0, motivo = '';
+    const fallos = [];
+    for (let k = 0; k < faltan.length; k++) {
+      if (Date.now() - inicio > 5 * 60 * 1000) { motivo = 'Se agotó el tiempo: vuelve a pulsar el botón ahora y seguirá por donde iba.'; break; }
+      if (MailApp.getRemainingDailyQuota() < 1) { motivo = 'Gmail no deja enviar más hoy: pulsa el botón mañana y seguirá por donde iba.'; break; }
+      const email = faltan[k], p = g.gente[email];
+      const c = correoAvisoVuelta_(p.nombre, p.pedidos, new Date());
+      try {
+        MailApp.sendEmail({ to: email, name: CONFIG.remitente, replyTo: CONFIG.emailAvisosEquipo || undefined, subject: c.asunto, body: c.texto });
+        hechos[email] = Utilities.formatDate(new Date(), 'Europe/Madrid', 'dd/MM HH:mm');
+        props.setProperty(CLAVE_AVISO_VUELTA, JSON.stringify(hechos));
+        enviados++;
+        Utilities.sleep(3000);
+      } catch (e) {
+        const msg = String(e && e.message || e);
+        if (/limit|cuota|quota|too many/i.test(msg)) { motivo = 'Gmail no deja enviar más hoy: pulsa el botón mañana y seguirá por donde iba.'; break; }
+        fallos.push(email);
+        console.error('Aviso vuelta ' + email + ': ' + msg);
+      }
+    }
+    const quedan = genteAvisoVuelta_().orden.filter(function (e) { return !hechos[e]; });
+    let txt = 'Enviados ahora: ' + enviados + '.\n';
+    txt += quedan.length ? 'Quedan ' + quedan.length + ' por enviar.' + (motivo ? '\n' + motivo : '') +
+                           (fallos.length ? '\nCon error (revisa el email en Pedidos): ' + fallos.join(', ') : '')
+                         : '✔ Ya lo tienen todos.';
+    console.log('Aviso vuelta: ' + txt.replace(/\n/g, ' '));
+    ui.alert('Aviso: volvemos a repartir (29 y 30 de diciembre)', txt, ui.ButtonSet.OK);
+  } finally { lock.releaseLock(); }
+}
+
+/** Solo informa (no envía): a cuántas personas y pedidos iría. */
+function revisarAvisoVuelta() {
+  const g = genteAvisoVuelta_();
+  const hechos = JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAVE_AVISO_VUELTA) || '{}');
+  console.log('Aviso vuelta: ' + g.orden.length + ' personas, ' +
+    g.orden.reduce(function (s, e) { return s + g.gente[e].pedidos.length; }, 0) + ' pedidos de la ' + nombreTandasVuelta_() + ' sin entregar. Ya enviados: ' +
+    Object.keys(hechos).length + '. Cupo Gmail hoy: ' + MailApp.getRemainingDailyQuota());
+}
+
+/** Pone el botón en la pestaña Avisos (debajo del de Navidad). Se puede repetir. */
+function ponerBotonVuelta() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Avisos');
+  sh.getImages().forEach(function (i) { if (i.getScript() === 'avisoVuelta') i.remove(); });
+  const f0 = 38;
+  if (sh.getMaxRows() < f0 + 3) sh.insertRowsAfter(sh.getMaxRows(), f0 + 3 - sh.getMaxRows());
+  sh.setRowHeight(f0, 30); sh.setRowHeight(f0 + 1, 44); sh.setRowHeight(f0 + 2, 60); sh.setRowHeight(f0 + 3, 86);
+  sh.getRange(f0 + 1, 2).setValue('Volvemos a repartir: martes 29 y miércoles 30')
+    .setFontSize(18).setFontWeight('bold').setFontColor('#7b1426').setFontFamily('Georgia').setVerticalAlignment('middle');
+  sh.getRange(f0 + 2, 2, 1, 3).merge().setValue('Avisa por correo (solo texto, uno por persona) a quien tiene pedidos de la ' + nombreTandasVuelta_() +
+    ' sin recoger: reparto el 29 y el 30 de diciembre de 19:00 a 21:00, los dos únicos días antes de Reyes. Nunca se repite.')
+    .setWrap(true).setFontColor('#6e5f61').setVerticalAlignment('top');
+  const blob = Utilities.newBlob(Utilities.base64Decode(BOTON_VUELTA_PNG), 'image/png', 'vuelta.png');
+  const img = sh.insertImage(blob, 2, f0 + 3, 4, 6);
+  img.setWidth(370).setHeight(Math.round(370 * 150 / 720));
+  img.assignScript('avisoVuelta');
+  sh.getRange(f0 + 3, 4).setValue('Pulsa para ver a cuántos va').setVerticalAlignment('middle').setFontColor('#7b1426').setFontWeight('bold');
+  revisarAvisoVuelta();
+}
+
+const BOTON_VUELTA_PNG = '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';
