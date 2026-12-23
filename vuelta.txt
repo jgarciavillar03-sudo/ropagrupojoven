@@ -4,7 +4,7 @@
 // Va a quien tiene pedidos de recogida sin entregar de las tandas de TANDAS_AVISO_VUELTA. Un correo por persona,
 // solo texto (lo que menos cae en spam), 3 s entre correos, y no se repite (propiedad avisoVueltaHechos).
 const CLAVE_AVISO_VUELTA = 'avisoVueltaHechos';
-const TANDAS_AVISO_VUELTA = [1];  // para incluir también la 2ª tanda: [1, 2]
+const TANDAS_AVISO_VUELTA = [1, 2];  // decisión de Juan, 23-dic
 const FIN_AVISO_VUELTA = '2026-12-30T21:00:00+01:00';  // después de esta hora el botón ya no envía
 
 function nombreTandasVuelta_() {
@@ -23,7 +23,7 @@ function correoAvisoVuelta_(nombre, pedidos, ahora) {
       '- Martes 29 de diciembre, de 19:00 a 21:00\n' +
       '- Miércoles 30 de diciembre, de 19:00 a 21:00\n\n' +
       'IMPORTANTE: es la última semana de entrega antes de Reyes Magos. Estos son los dos únicos días en los que entregaremos ropa durante las Navidades.\n\n' +
-      'Tienes pendiente de recoger:\n' + lista + '\n\n' +
+      'Tu ropa ya está lista para recoger:\n' + lista + '\n\n' +
       'Te esperamos en la Casa Hermandad (Avda. de Coria nº 13, Sevilla). El pago es en efectivo al recogerlo.\n\n' +
       'Cualquier duda, responde a este correo.\n\n' +
       '¡Felices fiestas y gracias por apoyar al Grupo Joven!\n' +
@@ -97,13 +97,37 @@ function avisoVuelta() {
   } finally { lock.releaseLock(); }
 }
 
-/** Solo informa (no envía): a cuántas personas y pedidos iría. */
+/** Solo informa (no envía): a cuántas personas y pedidos iría, por tanda, y si falta alguien. */
 function revisarAvisoVuelta() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), props = PropertiesService.getScriptProperties();
   const g = genteAvisoVuelta_();
-  const hechos = JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAVE_AVISO_VUELTA) || '{}');
+  const hechos = JSON.parse(props.getProperty(CLAVE_AVISO_VUELTA) || '{}');
+  const navidad = Object.keys(JSON.parse(props.getProperty('avisoNavidadHechos') || '{}'));
+  const datos = ss.getSheetByName(HOJA_PEDIDOS).getDataRange().getValues();
+  const personas = {}, pedidos = {}, malos = {};
+  for (let i = 1; i < datos.length; i++) {
+    const f = datos[i], num = String(f[COL.pedido - 1] || '').trim(), email = String(f[COL.email - 1] || '').trim().toLowerCase();
+    if (!num || esSi_(f[COL.entregado - 1])) continue;
+    const t = tandaFila_(f);
+    (pedidos[t] = pedidos[t] || {})[num] = true;
+    if (emailValido_(email)) (personas[t] = personas[t] || {})[email] = true; else malos[num] = true;
+  }
+  const hd = ss.getSheetByName(HOJA_DOMICILIO), dom = {};
+  if (hd) hd.getDataRange().getValues().slice(1).forEach(function (f) {
+    if (f[COL.pedido - 1] && !esSi_(f[COL.entregado - 1])) (dom[tandaFila_(f)] = dom[tandaFila_(f)] || {})[f[COL.pedido - 1]] = true;
+  });
+  const n = function (o) { return Object.keys(o || {}).length; };
   console.log('Aviso vuelta: ' + g.orden.length + ' personas, ' +
     g.orden.reduce(function (s, e) { return s + g.gente[e].pedidos.length; }, 0) + ' pedidos de la ' + nombreTandasVuelta_() + ' sin entregar. Ya enviados: ' +
-    Object.keys(hechos).length + '. Cupo Gmail hoy: ' + MailApp.getRemainingDailyQuota());
+    n(hechos) + '. Cupo Gmail hoy: ' + MailApp.getRemainingDailyQuota());
+  Object.keys(pedidos).sort().forEach(function (t) {
+    console.log('Tanda ' + t + ' (recogida): ' + n(personas[t]) + ' personas, ' + n(pedidos[t]) + ' pedidos sin entregar');
+  });
+  console.log('En las tandas 1 y 2 a la vez: ' + Object.keys(personas[1] || {}).filter(function (e) { return (personas[2] || {})[e]; }).length +
+    '. Avisados de Navidad: ' + navidad.length + ', de ellos fuera de esta lista: ' + navidad.filter(function (e) { return !g.gente[e]; }).length +
+    '. De la tanda 1 que no recibieron el de Navidad: ' + Object.keys(personas[1] || {}).filter(function (e) { return navidad.indexOf(e) === -1; }).length);
+  console.log('Pedidos con email mal: ' + (Object.keys(malos).join(', ') || 'ninguno') + '. A domicilio sin enviar (no reciben este correo): ' +
+    (Object.keys(dom).map(function (t) { return 'tanda ' + t + ': ' + Object.keys(dom[t]).join(' '); }).join('; ') || 'ninguno'));
 }
 
 /** Pone el botón en la pestaña Avisos (debajo del de Navidad). Se puede repetir. */
